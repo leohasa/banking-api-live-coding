@@ -1,0 +1,175 @@
+# Banking API — Propuesta de ADR de la primera versión
+
+Software Avanzado · USAC · CUNOC · Ingeniería en Ciencias y Sistemas
+Sesión del 3 de diciembre de 2026
+
+> Propuesta de referencia para el docente: registra como ADR las decisiones que ya se tomaron en la primera versión de `banking-api-pre-developed`. Se desarrollará con el grupo en el laboratorio; no forma parte de las diapositivas. Cada ADR sigue el formato visto en clase (ADR-0001). ADR-0001 conserva el contenido presentado; los demás quedan en estado **Propuesto** para discutirlos y aceptarlos en el laboratorio. Al versionarlos en un repositorio, cada uno puede ir en su propio archivo, por ejemplo `docs/adr/0002-persistencia-jpa-h2.md`.
+
+## Índice
+
+| ADR | Decisión | Estado |
+|---|---|---|
+| [0001](#adr-0001--adoptar-un-backend-monolítico-inicialmente) | Backend monolítico con capas tradicionales | Aceptado |
+| [0002](#adr-0002--persistencia-con-spring-data-jpa-y-h2-en-memoria) | Spring Data JPA con H2 en memoria | Propuesto |
+| [0003](#adr-0003--contratos-http-con-dto-separados-de-las-entidades) | DTOs (records) separados de las entidades | Propuesto |
+| [0004](#adr-0004--simular-las-integraciones-externas-dentro-del-backend) | Integraciones externas simuladas en el backend | Propuesto |
+| [0005](#adr-0005--unicidad-del-correo-mediante-restricción-de-base-de-datos) | Unicidad del correo con restricción de base de datos | Propuesto |
+| [0006](#adr-0006--manejo-de-errores-local-en-cada-controlador) | Manejo de errores local en cada controlador | Propuesto |
+| [0007](#adr-0007--prototipo-sin-autenticación-limitado-a-la-máquina-local) | Prototipo sin autenticación, solo en la máquina local | Propuesto |
+
+---
+
+## ADR-0001 — Adoptar un backend monolítico inicialmente
+
+**Fecha:** 2026-12-03
+
+| Campo | Contenido |
+|---|---|
+| Estado | Aceptado para el ejercicio de clase. |
+| Contexto | Se necesita una API de clientes y cuentas que pueda ampliarse; tiempo limitado y un equipo pequeño. |
+| Alternativas | Monolito con capas; monolito modular; microservicios. |
+| Decisión | Iniciar con un monolito y capas tradicionales, Spring MVC, JPA y H2 para el prototipo local. |
+| Consecuencias positivas | Menos infraestructura, ejecución y depuración sencillas, retroalimentación rápida. |
+| Consecuencias negativas | Límites internos por convención y riesgo de acoplamiento; H2 no conserva datos entre ejecuciones ni reproduce todas las características de PostgreSQL. |
+| Revisión | Cuando se incorporen módulos, persistencia real, migraciones, seguridad y requisitos de despliegue. |
+
+**Pregunta para el laboratorio:** ¿qué evidencia concreta nos indicaría que llegó el momento de pasar a un monolito modular?
+
+---
+
+## ADR-0002 — Persistencia con Spring Data JPA y H2 en memoria
+
+**Fecha:** 2026-12-03
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | La primera versión debe registrar clientes y cuentas y ejecutarse en cualquier equipo sin instalar un motor de base de datos. El destino previsto en el diagrama C4 es PostgreSQL. |
+| Alternativas | (a) JPA + H2 en memoria con esquema generado (`create-drop`). (b) JPA + PostgreSQL en Docker con migraciones Flyway. (c) `JdbcClient` con SQL explícito sobre PostgreSQL. (d) H2 en modo archivo. |
+| Decisión | Usar Spring Data JPA con H2 en memoria. Hibernate genera el esquema en cada arranque (`ddl-auto=create-drop`) y `open-in-view` queda desactivado. |
+| Consecuencias positivas | Cero instalación; repositorios sin SQL (`JpaRepository`, consultas derivadas); el esquema sigue a las entidades sin migraciones. |
+| Consecuencias negativas | Los datos se pierden al reiniciar; H2 no reproduce todo el comportamiento de PostgreSQL; el esquema no está versionado; JPA oculta el SQL que se ejecuta. |
+| Revisión | Al introducir PostgreSQL y Flyway, y al comparar JPA con `JdbcClient` en las siguientes sesiones. |
+
+**Pregunta para el laboratorio:** ¿qué se rompería si mañana alguien edita una entidad y ya existieran datos reales?
+
+---
+
+## ADR-0003 — Contratos HTTP con DTO separados de las entidades
+
+**Fecha:** 2026-12-03
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Las entidades JPA reflejan las tablas (por ejemplo, la relación `Account → Customer` es `LAZY`). La API necesita contratos estables y validables para registrar clientes y abrir cuentas. |
+| Alternativas | (a) Exponer las entidades directamente. (b) DTOs como `record` con mapeo manual en el servicio. (c) DTOs con una librería de mapeo (por ejemplo, MapStruct). |
+| Decisión | Definir DTOs de entrada y salida como `record` (`CustomerDtos`, `AccountDtos`), con Bean Validation en los de entrada y mapeo manual (`toResponse`) en los servicios. |
+| Consecuencias positivas | El contrato HTTP no depende de la tabla; no se exponen campos internos ni relaciones perezosas; la validación queda declarada junto al contrato. |
+| Consecuencias negativas | Código de mapeo repetitivo; un cambio de campo obliga a tocar entidad, DTO y mapeo. |
+| Revisión | Al reorganizar por funcionalidad (VSA + REPR), donde cada endpoint tendrá su propio par petición/respuesta. |
+
+**Pregunta para el laboratorio:** ¿qué datos de un cliente nunca deberían salir en una respuesta, aunque estén en la entidad?
+
+---
+
+## ADR-0004 — Simular las integraciones externas dentro del backend
+
+**Fecha:** 2026-12-03
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | El diseño (C4 niveles 1 y 2) incluye un servicio de correo y un almacenamiento de objetos externos, pero todavía no hay proveedor elegido ni credenciales. La demostración no debe depender de servicios externos. |
+| Alternativas | (a) Integrar proveedores reales (SMTP, almacenamiento de objetos en la nube). (b) Levantar sustitutos locales en contenedores. (c) Clases internas que simulan la integración y escriben en consola. (d) Lo mismo que (c), pero detrás de una interfaz para poder sustituir la implementación. |
+| Decisión | Usar `EmailService` e `ImageStorageService` como clases concretas que imprimen `[EMAIL SIMULADO]` e `[IMAGEN SIMULADA]`. Para la fotografía, el cliente guarda solo una referencia (`mock://customers/{id}/{uuid}`), no el archivo. |
+| Consecuencias positivas | La demostración funciona sin red ni credenciales; la integración queda aislada en una sola clase por sistema externo; la base de datos no almacena binarios. |
+| Consecuencias negativas | No se prueba el comportamiento real (latencias, fallos, reintentos); al no haber interfaz, cambiar a un proveedor real implica modificar la clase (no se aplica DIP todavía); si el correo falla después de guardar, el cliente queda registrado sin bienvenida. |
+| Revisión | Al integrar un proveedor real o al introducir eventos y mensajería (RabbitMQ). |
+
+**Pregunta para el laboratorio:** ¿conviene ya extraer una interfaz `EmailSender`, o sería anticiparse (YAGNI)? ¿Qué cambia en las pruebas si existiera?
+
+---
+
+## ADR-0005 — Unicidad del correo mediante restricción de base de datos
+
+**Fecha:** 2026-12-03
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | Regla de negocio: no puede haber dos clientes con el mismo correo. `Ana@Example.com` y `ana@example.com` son el mismo buzón. |
+| Alternativas | (a) Consultar si el correo existe antes de guardar (`existsByEmail`). (b) Restricción `UNIQUE` en la base de datos y traducir la violación a HTTP. (c) Ambas: consulta previa para dar un mensaje claro y restricción como garantía. |
+| Decisión | Normalizar el correo (sin espacios externos y en minúsculas) en `CustomerService` y declarar `unique = true` en la columna. La violación (`DataIntegrityViolationException`) se responde como `409 Conflict`. |
+| Consecuencias positivas | La garantía la da la base de datos, también ante dos peticiones simultáneas; una sola regla de normalización. |
+| Consecuencias negativas | El mensaje es genérico («Conflicto de datos del cliente») porque cualquier violación de integridad produce el mismo 409; la regla depende de la restricción del esquema, que hoy genera Hibernate. |
+| Revisión | Al introducir migraciones (la restricción debe quedar explícita en el script) o si se requiere un mensaje específico por campo. |
+
+**Pregunta para el laboratorio:** con la alternativa (a) sola, ¿qué pasa si dos personas registran el mismo correo al mismo tiempo?
+
+---
+
+## ADR-0006 — Manejo de errores local en cada controlador
+
+**Fecha:** 2026-12-03
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | La API debe responder 400, 404 y 409 con un mensaje comprensible. Todavía hay solo dos controladores. |
+| Alternativas | (a) `@ExceptionHandler` dentro de cada controlador con cuerpo `{"error": "..."}`. (b) Un manejador global con `@RestControllerAdvice`. (c) Problem Details (RFC 9457) con un manejador global. |
+| Decisión | Usar `@ExceptionHandler` en cada controlador. Los servicios lanzan excepciones estándar de Java (`NoSuchElementException`, `IllegalArgumentException`) y el controlador las traduce a HTTP. |
+| Consecuencias positivas | Muestra de forma explícita la traducción de excepciones a códigos HTTP; el servicio no conoce HTTP. |
+| Consecuencias negativas | Manejadores duplicados entre controladores (viola DRY). Formatos de error inconsistentes: los errores que Spring resuelve antes del controlador (JSON mal formado, tipo de cuenta desconocido) usan el formato por defecto `timestamp/status/error/path`. Se filtran mensajes internos: `GET /api/customers/abc` responde `{"error":"For input string: \"abc\""}` porque el `NumberFormatException` es un `IllegalArgumentException`. Usar excepciones genéricas de Java mezcla errores de negocio con errores técnicos. |
+| Revisión | En la sesión de manejo global de errores, contratos y Problem Details. |
+
+**Pregunta para el laboratorio:** el hallazgo de `/api/customers/abc`, ¿es un error de código o una consecuencia de la decisión? ¿Qué excepciones propias del dominio crearían?
+
+> Evidencia: los casos de esta tabla se observaron con la API en ejecución el 3 de diciembre de 2026 y están documentados en `docs/openapi.yaml`.
+
+---
+
+## ADR-0007 — Prototipo sin autenticación limitado a la máquina local
+
+**Fecha:** 2026-12-03
+
+| Campo | Contenido |
+|---|---|
+| Estado | Propuesto. |
+| Contexto | La seguridad (Spring Security y JWT) se trabaja más adelante en el curso. La API maneja datos de clientes, aunque en esta etapa son ficticios. |
+| Alternativas | (a) Agregar autenticación desde la primera versión. (b) API abierta y accesible desde la red. (c) API abierta, pero escuchando solo en `127.0.0.1` y con datos ficticios. |
+| Decisión | No incluir autenticación en esta versión y limitar la escucha a la máquina local (`server.address=127.0.0.1`). Solo se usan datos ficticios y se limita el tamaño de carga (2 MB por archivo, 3 MB por petición). |
+| Consecuencias positivas | Menos complejidad para enfocarse en capas y persistencia; el riesgo queda acotado al equipo local. |
+| Consecuencias negativas | Cualquier proceso local puede consultar y modificar datos; no hay autorización por recurso ni auditoría; la validación de imágenes confía en el `Content-Type` declarado por el cliente. |
+| Revisión | Antes de exponer la API en red o desplegarla, y en la sesión de Spring Security. |
+
+**Pregunta para el laboratorio:** ¿qué tendría que cambiar como mínimo antes de poder publicar esta API en un contenedor accesible desde internet?
+
+---
+
+## Decisiones que no requieren un ADR
+
+No toda decisión es arquitectónica. Estas se tomaron en el código, pero se documentan mejor en el propio código o en la guía, porque su impacto es local y fácil de revertir:
+
+- `BigDecimal` con escala 2 para el saldo (corrección de montos).
+- `EnumType.STRING` para el tipo de cuenta.
+- Orden por `id` en los listados.
+- Constructor sin argumentos `protected` en las entidades.
+- Nombres de paquetes y rutas (`/api/...`).
+
+**Pregunta para el laboratorio:** ¿con qué criterio decidimos si algo merece un ADR? Respuesta orientadora: si es costoso de revertir, afecta a varias partes del sistema o a quienes consumen la API, o si alguien preguntará después «¿por qué se hizo así?».
+
+## Referencias
+
+**Oficiales**
+
+- Nygard, M. *Documenting Architecture Decisions* (2011): https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions
+- IETF. RFC 9457, *Problem Details for HTTP APIs*: https://www.rfc-editor.org/rfc/rfc9457
+- Spring Data JPA Reference: https://docs.spring.io/spring-data/jpa/reference/
+- Spring Framework — Exceptions en Web MVC: https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller/ann-exceptionhandler.html
+- OWASP. *File Upload Cheat Sheet*: https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html
+
+**Propuesta didáctica**
+
+- ADR-0001 proviene de `clases/2026-12-03/2026-12-03-02-teoria-arquitectura-y-principios.md` (sección 4).
+- ADR-0002 a ADR-0007 son una propuesta elaborada a partir del código de `banking-api-pre-developed` y de las pruebas realizadas el 3 de diciembre de 2026.

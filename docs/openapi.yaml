@@ -1,0 +1,387 @@
+openapi: 3.2.0
+info:
+  title: Banking API
+  version: 0.0.1
+  summary: Primera versión de la API del sistema de banca en línea (curso Software Avanzado).
+  description: |
+    API REST didáctica construida con Java 25 y Spring Boot 4 (MVC en capas, JPA y H2 en memoria).
+    Permite registrar y consultar clientes, abrir y listar cuentas y asociar una fotografía al cliente.
+
+    - Prototipo sin autenticación; escucha solo en `127.0.0.1`.
+    - Los datos se pierden al reiniciar (H2 en memoria con `create-drop`).
+    - El correo de bienvenida y el almacenamiento de fotografías están simulados: se imprimen en consola
+      (`[EMAIL SIMULADO]` y `[IMAGEN SIMULADA]`).
+    - Los errores de negocio se devuelven como `Error` (`{"error": "..."}`). Los errores que resuelve Spring
+      antes de llegar al controlador (JSON mal formado, valores de enumeración desconocidos) usan el formato
+      por defecto `SpringError`.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Ejecución local
+tags:
+  - name: Estado
+    summary: Estado
+    description: Verificación de que el servicio está en ejecución.
+  - name: Clientes
+    summary: Clientes
+    description: Registro y consulta de clientes y carga de fotografía.
+  - name: Cuentas
+    summary: Cuentas
+    description: Apertura y consulta de cuentas de un cliente.
+
+paths:
+  /api/status:
+    get:
+      tags: [Estado]
+      operationId: getStatus
+      summary: Consultar el estado del servicio
+      responses:
+        '200':
+          description: El servicio está en ejecución.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+
+  /api/customers:
+    get:
+      tags: [Clientes]
+      operationId: listCustomers
+      summary: Listar clientes
+      description: Devuelve todos los clientes ordenados por `id` ascendente.
+      responses:
+        '200':
+          description: Lista de clientes (vacía si no hay registros).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerResponse'
+    post:
+      tags: [Clientes]
+      operationId: createCustomer
+      summary: Registrar un cliente
+      description: |
+        El correo se normaliza (sin espacios externos y en minúsculas) antes de guardarse y debe ser único.
+        Tras registrar al cliente se envía un correo de bienvenida simulado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomerRequest'
+            example:
+              name: Ana Lopez
+              email: ANA.LOPEZ@EXAMPLE.COM
+      responses:
+        '201':
+          description: Cliente registrado.
+          headers:
+            Location:
+              description: Ruta del cliente creado.
+              schema:
+                type: string
+                example: /api/customers/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+              example:
+                id: 1
+                name: Ana Lopez
+                email: ana.lopez@example.com
+                photoReference: null
+        '400':
+          description: Nombre o correo inválido, o cuerpo JSON mal formado.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Error'
+                  - $ref: '#/components/schemas/SpringError'
+              example:
+                error: Nombre o correo invalido
+        '409':
+          $ref: '#/components/responses/CustomerConflict'
+
+  /api/customers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/CustomerId'
+    get:
+      tags: [Clientes]
+      operationId: getCustomer
+      summary: Consultar un cliente
+      responses:
+        '200':
+          description: Cliente encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/InvalidId'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+
+  /api/customers/{id}/photo:
+    parameters:
+      - $ref: '#/components/parameters/CustomerId'
+    post:
+      tags: [Clientes]
+      operationId: uploadCustomerPhoto
+      summary: Cargar la fotografía de un cliente
+      description: |
+        Acepta una imagen PNG o JPEG no vacía. El almacenamiento es simulado: se genera una referencia
+        `mock://customers/{id}/{uuid}` y se guarda en el cliente.
+        El tipo se valida con el `Content-Type` declarado para la parte `file`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  description: Imagen PNG o JPEG de hasta 2 MB.
+                  contentMediaType: application/octet-stream
+            encoding:
+              file:
+                contentType: image/png, image/jpeg
+      responses:
+        '200':
+          description: Fotografía asociada al cliente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+              example:
+                id: 1
+                name: Ana Lopez
+                email: ana.lopez@example.com
+                photoReference: mock://customers/1/a83c2669-1c02-4dae-b596-a458400eef91
+        '400':
+          description: Archivo vacío, tipo no permitido o identificador no numérico.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                tipoNoPermitido:
+                  summary: Archivo que no es PNG ni JPEG
+                  value:
+                    error: Solo se aceptan PNG y JPEG
+                archivoVacio:
+                  summary: Archivo vacío
+                  value:
+                    error: Imagen vacia o superior a 2 MB
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '413':
+          description: El archivo supera el límite de carga (2 MB por archivo, 3 MB por petición). Respuesta sin cuerpo.
+
+  /api/customers/{id}/accounts:
+    parameters:
+      - $ref: '#/components/parameters/CustomerId'
+    get:
+      tags: [Cuentas]
+      operationId: listCustomerAccounts
+      summary: Listar las cuentas de un cliente
+      description: Devuelve las cuentas del cliente ordenadas por `id` ascendente. Responde 404 si el cliente no existe.
+      responses:
+        '200':
+          description: Cuentas del cliente (vacía si no tiene cuentas).
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountResponse'
+        '400':
+          description: Identificador no numérico.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpringError'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+
+  /api/accounts:
+    post:
+      tags: [Cuentas]
+      operationId: openAccount
+      summary: Abrir una cuenta
+      description: Toda cuenta se abre con saldo 0.00. El cliente debe existir.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenAccountRequest'
+            example:
+              customerId: 1
+              type: SAVINGS
+      responses:
+        '201':
+          description: Cuenta abierta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+              example:
+                id: 1
+                customerId: 1
+                type: SAVINGS
+                balance: 0.00
+        '400':
+          description: Cliente o tipo de cuenta inválido, o cuerpo JSON mal formado (incluye un `type` desconocido).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Error'
+                  - $ref: '#/components/schemas/SpringError'
+              example:
+                error: Cliente o tipo de cuenta invalido
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+
+components:
+  parameters:
+    CustomerId:
+      name: id
+      in: path
+      required: true
+      description: Identificador del cliente.
+      schema:
+        type: integer
+        format: int64
+      example: 1
+
+  responses:
+    CustomerNotFound:
+      description: El cliente no existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Cliente no encontrado
+    CustomerConflict:
+      description: Ya existe un cliente con el mismo correo (después de normalizarlo).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Conflicto de datos del cliente
+    InvalidId:
+      description: Identificador no numérico. El mensaje proviene de la excepción de conversión de Java.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: 'For input string: "abc"'
+
+  schemas:
+    Status:
+      type: object
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: banking-api
+
+    CreateCustomerRequest:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          pattern: '\S'
+          description: Nombre del cliente; no puede estar vacío ni contener solo espacios.
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Correo del cliente; se guarda en minúsculas.
+
+    CustomerResponse:
+      type: object
+      required: [id, name, email, photoReference]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        photoReference:
+          type: [string, 'null']
+          description: Referencia simulada de la fotografía; `null` si no se ha cargado.
+          example: mock://customers/1/a83c2669-1c02-4dae-b596-a458400eef91
+
+    AccountType:
+      type: string
+      enum: [CHECKING, SAVINGS]
+      description: '`CHECKING`: cuenta monetaria. `SAVINGS`: cuenta de ahorro.'
+
+    OpenAccountRequest:
+      type: object
+      required: [customerId, type]
+      properties:
+        customerId:
+          type: integer
+          format: int64
+          minimum: 1
+        type:
+          $ref: '#/components/schemas/AccountType'
+
+    AccountResponse:
+      type: object
+      required: [id, customerId, type, balance]
+      properties:
+        id:
+          type: integer
+          format: int64
+        customerId:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/AccountType'
+        balance:
+          type: number
+          format: decimal
+          multipleOf: 0.01
+          description: Saldo con dos decimales; 0.00 al abrir la cuenta.
+          example: 0.00
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: Mensaje de error de negocio.
+
+    SpringError:
+      type: object
+      description: Formato de error por defecto de Spring Boot para errores resueltos antes del controlador.
+      required: [timestamp, status, error, path]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        path:
+          type: string

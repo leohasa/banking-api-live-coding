@@ -1,0 +1,100 @@
+@baseUrl = http://127.0.0.1:8080
+
+### 1. Estado del servicio -> 200
+GET {{baseUrl}}/api/status
+
+### 2. Lista inicial de clientes -> 200 []
+GET {{baseUrl}}/api/customers
+
+### 3. Registrar cliente -> 201 + Location, correo normalizado
+POST {{baseUrl}}/api/customers
+Content-Type: application/json
+
+{
+  "name": "Ana Lopez",
+  "email": "ANA.LOPEZ@EXAMPLE.COM"
+}
+
+### 4. Consultar cliente -> 200
+GET {{baseUrl}}/api/customers/1
+
+### 5. Datos invalidos -> 400
+POST {{baseUrl}}/api/customers
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "no-es-correo"
+}
+
+### 6. Correo duplicado -> 409
+POST {{baseUrl}}/api/customers
+Content-Type: application/json
+
+{
+  "name": "Ana Duplicada",
+  "email": "ana.lopez@example.com"
+}
+
+### 7. Cliente inexistente -> 404
+GET {{baseUrl}}/api/customers/999
+
+### 8. Abrir cuenta de ahorro -> 201, saldo 0.00
+POST {{baseUrl}}/api/accounts
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "type": "SAVINGS"
+}
+
+### 9. Abrir cuenta monetaria -> 201
+POST {{baseUrl}}/api/accounts
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "type": "CHECKING"
+}
+
+### 10. Cuenta sin tipo -> 400
+POST {{baseUrl}}/api/accounts
+Content-Type: application/json
+
+{
+  "customerId": 1
+}
+
+### 11. Cuenta para cliente inexistente -> 404
+POST {{baseUrl}}/api/accounts
+Content-Type: application/json
+
+{
+  "customerId": 999,
+  "type": "SAVINGS"
+}
+
+### 12. Cuentas del cliente -> 200, dos cuentas
+GET {{baseUrl}}/api/customers/1/accounts
+
+### 13. Subir fotografia PNG -> 200, referencia mock://
+POST {{baseUrl}}/api/customers/1/photo
+Content-Type: multipart/form-data; boundary=FotoBoundary
+
+--FotoBoundary
+Content-Disposition: form-data; name="file"; filename="foto-ejemplo.png"
+Content-Type: image/png
+
+< ./foto-ejemplo.png
+--FotoBoundary--
+
+### 14. Archivo que no es imagen -> 400
+POST {{baseUrl}}/api/customers/1/photo
+Content-Type: multipart/form-data; boundary=FotoBoundary
+
+--FotoBoundary
+Content-Disposition: form-data; name="file"; filename="nota.txt"
+Content-Type: text/plain
+
+Esto no es una imagen
+--FotoBoundary--
