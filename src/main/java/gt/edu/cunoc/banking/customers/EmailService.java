@@ -1,4 +1,4 @@
-package gt.edu.cunoc.banking.services;
+package gt.edu.cunoc.banking.customers;
 
 import org.springframework.stereotype.Service;
 

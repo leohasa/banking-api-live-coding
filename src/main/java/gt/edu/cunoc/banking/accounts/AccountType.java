@@ -1,4 +1,4 @@
-package gt.edu.cunoc.banking.models;
+package gt.edu.cunoc.banking.accounts;
 
 public enum AccountType {
     CHECKING,

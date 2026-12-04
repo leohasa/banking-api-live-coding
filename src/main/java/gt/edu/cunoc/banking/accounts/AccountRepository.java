@@ -1,6 +1,5 @@
-package gt.edu.cunoc.banking.repositories;
+package gt.edu.cunoc.banking.accounts;
 
-import gt.edu.cunoc.banking.models.Account;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 

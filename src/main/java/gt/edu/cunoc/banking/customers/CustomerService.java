@@ -1,9 +1,7 @@
-package gt.edu.cunoc.banking.services;
+package gt.edu.cunoc.banking.customers;
 
-import gt.edu.cunoc.banking.dto.CustomerDtos.CreateCustomerRequest;
-import gt.edu.cunoc.banking.dto.CustomerDtos.CustomerResponse;
-import gt.edu.cunoc.banking.models.Customer;
-import gt.edu.cunoc.banking.repositories.CustomerRepository;
+import gt.edu.cunoc.banking.customers.CustomerDtos.CreateCustomerRequest;
+import gt.edu.cunoc.banking.customers.CustomerDtos.CustomerResponse;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;

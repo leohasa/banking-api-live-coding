@@ -1,11 +1,9 @@
-package gt.edu.cunoc.banking.services;
+package gt.edu.cunoc.banking.accounts;
 
-import gt.edu.cunoc.banking.dto.AccountDtos.AccountResponse;
-import gt.edu.cunoc.banking.dto.AccountDtos.OpenAccountRequest;
-import gt.edu.cunoc.banking.models.Account;
-import gt.edu.cunoc.banking.models.Customer;
-import gt.edu.cunoc.banking.repositories.AccountRepository;
-import gt.edu.cunoc.banking.repositories.CustomerRepository;
+import gt.edu.cunoc.banking.accounts.AccountDtos.AccountResponse;
+import gt.edu.cunoc.banking.accounts.AccountDtos.OpenAccountRequest;
+import gt.edu.cunoc.banking.customers.Customer;
+import gt.edu.cunoc.banking.customers.CustomerRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
 import org.springframework.stereotype.Service;

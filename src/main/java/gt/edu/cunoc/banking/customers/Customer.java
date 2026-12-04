@@ -1,4 +1,4 @@
-package gt.edu.cunoc.banking.models;
+package gt.edu.cunoc.banking.customers;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

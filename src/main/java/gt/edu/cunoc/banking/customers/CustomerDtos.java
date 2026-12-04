@@ -1,4 +1,4 @@
-package gt.edu.cunoc.banking.dto;
+package gt.edu.cunoc.banking.customers;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

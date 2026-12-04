@@ -1,6 +1,5 @@
-package gt.edu.cunoc.banking.dto;
+package gt.edu.cunoc.banking.accounts;
 
-import gt.edu.cunoc.banking.models.AccountType;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;

@@ -1,4 +1,4 @@
-package gt.edu.cunoc.banking.controllers;
+package gt.edu.cunoc.banking.shared;
 
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;

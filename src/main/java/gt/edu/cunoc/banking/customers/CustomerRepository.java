@@ -1,6 +1,5 @@
-package gt.edu.cunoc.banking.repositories;
+package gt.edu.cunoc.banking.customers;
 
-import gt.edu.cunoc.banking.models.Customer;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface CustomerRepository extends JpaRepository<Customer, Long> {

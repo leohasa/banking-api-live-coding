@@ -1,8 +1,7 @@
-package gt.edu.cunoc.banking.controllers;
+package gt.edu.cunoc.banking.accounts;
 
-import gt.edu.cunoc.banking.dto.AccountDtos.AccountResponse;
-import gt.edu.cunoc.banking.dto.AccountDtos.OpenAccountRequest;
-import gt.edu.cunoc.banking.services.AccountService;
+import gt.edu.cunoc.banking.accounts.AccountDtos.AccountResponse;
+import gt.edu.cunoc.banking.accounts.AccountDtos.OpenAccountRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;

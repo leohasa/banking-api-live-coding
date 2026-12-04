@@ -1,8 +1,7 @@
-package gt.edu.cunoc.banking.controllers;
+package gt.edu.cunoc.banking.customers;
 
-import gt.edu.cunoc.banking.dto.CustomerDtos.CreateCustomerRequest;
-import gt.edu.cunoc.banking.dto.CustomerDtos.CustomerResponse;
-import gt.edu.cunoc.banking.services.CustomerService;
+import gt.edu.cunoc.banking.customers.CustomerDtos.CreateCustomerRequest;
+import gt.edu.cunoc.banking.customers.CustomerDtos.CustomerResponse;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
