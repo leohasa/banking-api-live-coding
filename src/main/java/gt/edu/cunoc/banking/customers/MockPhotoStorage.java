@@ -2,15 +2,17 @@ package gt.edu.cunoc.banking.customers;
 
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-@Service
-public class ImageStorageService {
+// Adaptador secundario: valida la imagen y simula el almacenamiento de objetos.
+@Component
+class MockPhotoStorage implements PhotoStorage {
     private static final long MAX_BYTES = 2L * 1024 * 1024;
     private static final Set<String> ALLOWED_TYPES =
         Set.of("image/png", "image/jpeg");
 
+    @Override
     public String store(Long customerId, MultipartFile file) {
         if (file.isEmpty() || file.getSize() > MAX_BYTES) {
             throw new IllegalArgumentException("Imagen vacia o superior a 2 MB");

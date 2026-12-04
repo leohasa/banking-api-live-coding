@@ -13,14 +13,14 @@ import org.springframework.web.multipart.MultipartFile;
 public class CustomerService {
     private final CustomerRepository customers;
     private final EmailSender emailSender;
-    private final ImageStorageService imageStorageService;
+    private final PhotoStorage photoStorage;
 
     public CustomerService(CustomerRepository customers,
                            EmailSender emailSender,
-                           ImageStorageService imageStorageService) {
+                           PhotoStorage photoStorage) {
         this.customers = customers;
         this.emailSender = emailSender;
-        this.imageStorageService = imageStorageService;
+        this.photoStorage = photoStorage;
     }
 
     public CustomerResponse create(CreateCustomerRequest request) {
@@ -43,7 +43,7 @@ public class CustomerService {
 
     public CustomerResponse uploadPhoto(Long id, MultipartFile file) {
         Customer customer = findCustomer(id);
-        String reference = imageStorageService.store(id, file);
+        String reference = photoStorage.store(id, file);
         customer.setPhotoReference(reference);
         return toResponse(customers.save(customer));
     }
