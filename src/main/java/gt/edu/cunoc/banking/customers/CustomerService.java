@@ -12,14 +12,14 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class CustomerService {
     private final CustomerRepository customers;
-    private final EmailService emailService;
+    private final EmailSender emailSender;
     private final ImageStorageService imageStorageService;
 
     public CustomerService(CustomerRepository customers,
-                           EmailService emailService,
+                           EmailSender emailSender,
                            ImageStorageService imageStorageService) {
         this.customers = customers;
-        this.emailService = emailService;
+        this.emailSender = emailSender;
         this.imageStorageService = imageStorageService;
     }
 
@@ -27,7 +27,7 @@ public class CustomerService {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         Customer customer = new Customer(request.name().trim(), email);
         Customer saved = customers.save(customer);
-        emailService.sendWelcome(saved.getEmail());
+        emailSender.sendWelcome(saved.getEmail());
         return toResponse(saved);
     }
 
