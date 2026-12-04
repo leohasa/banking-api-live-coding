@@ -1,0 +1,187 @@
+package gt.edu.cunoc.banking;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
+class BankingApiIntegrationTests {
+
+    private static final byte[] PNG = java.util.Base64.getDecoder().decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Test
+    void statusIsOk() throws Exception {
+        mvc.perform(get("/api/status"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("ok"))
+            .andExpect(jsonPath("$.service").value("banking-api"));
+    }
+
+    @Test
+    void registersCustomerAndSendsWelcomeEmail(CapturedOutput output) throws Exception {
+        Long id = createCustomer("Ana Lopez", "ANA.LOPEZ@EXAMPLE.COM");
+
+        mvc.perform(get("/api/customers/{id}", id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.name").value("Ana Lopez"))
+            .andExpect(jsonPath("$.email").value("ana.lopez@example.com"))
+            .andExpect(jsonPath("$.photoReference").doesNotExist());
+
+        mvc.perform(get("/api/customers"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == %d)]", id).exists());
+
+        assertThat(output.getOut()).contains("[EMAIL SIMULADO] Bienvenida a ana.lopez@example.com");
+    }
+
+    @Test
+    void rejectsInvalidCustomer() throws Exception {
+        mvc.perform(post("/api/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name": "", "email": "no-es-correo"}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Nombre o correo invalido"));
+    }
+
+    @Test
+    void rejectsDuplicateEmail() throws Exception {
+        createCustomer("Bruno Diaz", "bruno.diaz@example.com");
+
+        mvc.perform(post("/api/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name": "Bruno Duplicado", "email": "Bruno.Diaz@Example.com"}
+                    """))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.error").value("Conflicto de datos del cliente"));
+    }
+
+    @Test
+    void returnsNotFoundForMissingCustomer() throws Exception {
+        mvc.perform(get("/api/customers/{id}", 999))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.error").value("Cliente no encontrado"));
+    }
+
+    @Test
+    void opensAndListsAccounts() throws Exception {
+        Long id = createCustomer("Carla Mendez", "carla.mendez@example.com");
+
+        mvc.perform(post("/api/accounts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"customerId": %d, "type": "SAVINGS"}
+                    """.formatted(id)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.customerId").value(id))
+            .andExpect(jsonPath("$.type").value("SAVINGS"))
+            .andExpect(content().string(containsString("\"balance\":0.00")));
+
+        mvc.perform(post("/api/accounts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"customerId": %d, "type": "CHECKING"}
+                    """.formatted(id)))
+            .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/customers/{id}/accounts", id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(2)))
+            .andExpect(jsonPath("$[0].type").value("SAVINGS"))
+            .andExpect(jsonPath("$[1].type").value("CHECKING"));
+    }
+
+    @Test
+    void rejectsAccountForMissingCustomerOrInvalidType() throws Exception {
+        mvc.perform(post("/api/accounts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"customerId": 999, "type": "SAVINGS"}
+                    """))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.error").value("Cliente no encontrado"));
+
+        mvc.perform(post("/api/accounts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"customerId": 1}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Cliente o tipo de cuenta invalido"));
+
+        mvc.perform(get("/api/customers/{id}/accounts", 999))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void uploadsPhotoAsMockReference(CapturedOutput output) throws Exception {
+        Long id = createCustomer("Diego Ruiz", "diego.ruiz@example.com");
+        MockMultipartFile photo = new MockMultipartFile("file", "foto.png", "image/png", PNG);
+
+        mvc.perform(multipart("/api/customers/{id}/photo", id).file(photo))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.photoReference", startsWith("mock://customers/" + id + "/")));
+
+        assertThat(output.getOut()).contains("[IMAGEN SIMULADA] cliente=" + id + " tipo=image/png");
+    }
+
+    @Test
+    void rejectsInvalidPhoto() throws Exception {
+        Long id = createCustomer("Elena Paz", "elena.paz@example.com");
+
+        mvc.perform(multipart("/api/customers/{id}/photo", id)
+                .file(new MockMultipartFile("file", "nota.txt", "text/plain", "texto".getBytes())))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Solo se aceptan PNG y JPEG"));
+
+        mvc.perform(multipart("/api/customers/{id}/photo", id)
+                .file(new MockMultipartFile("file", "vacia.png", "image/png", new byte[0])))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.error").value("Imagen vacia o superior a 2 MB"));
+
+        mvc.perform(multipart("/api/customers/{id}/photo", 999)
+                .file(new MockMultipartFile("file", "foto.png", "image/png", PNG)))
+            .andExpect(status().isNotFound());
+    }
+
+    private Long createCustomer(String name, String email) throws Exception {
+        String location = mvc.perform(post("/api/customers")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name": "%s", "email": "%s"}
+                    """.formatted(name, email)))
+            .andExpect(status().isCreated())
+            .andExpect(header().string("Location", startsWith("/api/customers/")))
+            .andReturn()
+            .getResponse()
+            .getHeader("Location");
+        return Long.valueOf(location.substring(location.lastIndexOf('/') + 1));
+    }
+}
