@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.accounts;
 
-import gt.edu.cunoc.banking.customers.Customer;
+import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -23,7 +23,7 @@ public class Account {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "customer_id", nullable = false)
-    private Customer customer;
+    private CustomerJpaEntity customer;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "account_type", nullable = false, length = 20)
@@ -34,14 +34,14 @@ public class Account {
 
     protected Account() { }
 
-    public Account(Customer customer, AccountType type) {
+    public Account(CustomerJpaEntity customer, AccountType type) {
         this.customer = customer;
         this.type = type;
         this.balance = BigDecimal.ZERO.setScale(2);
     }
 
     public Long getId() { return id; }
-    public Customer getCustomer() { return customer; }
+    public CustomerJpaEntity getCustomer() { return customer; }
     public AccountType getType() { return type; }
     public BigDecimal getBalance() { return balance; }
 }

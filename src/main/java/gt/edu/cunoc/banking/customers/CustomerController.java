@@ -2,6 +2,7 @@ package gt.edu.cunoc.banking.customers;
 
 import gt.edu.cunoc.banking.customers.CustomerDtos.CreateCustomerRequest;
 import gt.edu.cunoc.banking.customers.CustomerDtos.CustomerResponse;
+import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -75,6 +76,12 @@ public class CustomerController {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> conflict() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(Map.of("error", "Conflicto de datos del cliente"));
+    }
+
+    @ExceptionHandler(DuplicateCustomerEmailException.class)
+    public ResponseEntity<Map<String, String>> duplicateEmail() {
         return ResponseEntity.status(HttpStatus.CONFLICT)
             .body(Map.of("error", "Conflicto de datos del cliente"));
     }

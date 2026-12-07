@@ -1,4 +1,4 @@
-package gt.edu.cunoc.banking.customers;
+package gt.edu.cunoc.banking.customers.infrastructure.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -6,10 +6,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "customers")
-public class Customer {
+@Table(name = "customers",
+    uniqueConstraints = @UniqueConstraint(
+        name = CustomerJpaEntity.EMAIL_UNIQUE_CONSTRAINT, columnNames = "email"))
+public class CustomerJpaEntity {
+    static final String EMAIL_UNIQUE_CONSTRAINT = "uk_customers_email";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -17,25 +22,23 @@ public class Customer {
     @Column(nullable = false, length = 120)
     private String name;
 
-    @Column(nullable = false, unique = true, length = 254)
+    @Column(nullable = false, length = 254)
     private String email;
 
     @Column(name = "photo_reference", length = 200)
     private String photoReference;
 
-    protected Customer() { }
+    protected CustomerJpaEntity() { }
 
-    public Customer(String name, String email) {
+    public CustomerJpaEntity(Long id, String name, String email, String photoReference) {
+        this.id = id;
         this.name = name;
         this.email = email;
+        this.photoReference = photoReference;
     }
 
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getEmail() { return email; }
     public String getPhotoReference() { return photoReference; }
-
-    public void setPhotoReference(String photoReference) {
-        this.photoReference = photoReference;
-    }
 }

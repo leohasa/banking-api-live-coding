@@ -2,8 +2,8 @@ package gt.edu.cunoc.banking.accounts;
 
 import gt.edu.cunoc.banking.accounts.AccountDtos.AccountResponse;
 import gt.edu.cunoc.banking.accounts.AccountDtos.OpenAccountRequest;
-import gt.edu.cunoc.banking.customers.Customer;
-import gt.edu.cunoc.banking.customers.CustomerRepository;
+import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaEntity;
+import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaRepository;
 import java.util.List;
 import java.util.NoSuchElementException;
 import org.springframework.stereotype.Service;
@@ -12,16 +12,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AccountService {
     private final AccountRepository accounts;
-    private final CustomerRepository customers;
+    // Temporal: se reemplaza por un puerto en un paso posterior.
+    private final CustomerJpaRepository customers;
 
-    public AccountService(AccountRepository accounts, CustomerRepository customers) {
+    public AccountService(AccountRepository accounts, CustomerJpaRepository customers) {
         this.accounts = accounts;
         this.customers = customers;
     }
 
     @Transactional
     public AccountResponse open(OpenAccountRequest request) {
-        Customer customer = findCustomer(request.customerId());
+        CustomerJpaEntity customer = findCustomer(request.customerId());
         Account account = new Account(customer, request.type());
         return toResponse(accounts.save(account));
     }
@@ -34,7 +35,7 @@ public class AccountService {
             .toList();
     }
 
-    private Customer findCustomer(Long id) {
+    private CustomerJpaEntity findCustomer(Long id) {
         return customers.findById(id)
             .orElseThrow(() -> new NoSuchElementException("Cliente no encontrado"));
     }
