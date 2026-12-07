@@ -1,14 +1,15 @@
-package gt.edu.cunoc.banking.customers;
+package gt.edu.cunoc.banking.customers.application.event;
 
+import gt.edu.cunoc.banking.customers.application.port.out.IEmailSender;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 // Suscriptor: envía la bienvenida solo si la transacción del registro se confirmó.
 @Component
 class WelcomeEmailListener {
-    private final EmailSender emailSender;
+    private final IEmailSender emailSender;
 
-    WelcomeEmailListener(EmailSender emailSender) {
+    WelcomeEmailListener(IEmailSender emailSender) {
         this.emailSender = emailSender;
     }
 

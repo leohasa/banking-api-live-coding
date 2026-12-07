@@ -1,4 +1,4 @@
-package gt.edu.cunoc.banking.customers;
+package gt.edu.cunoc.banking.customers.application.event;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

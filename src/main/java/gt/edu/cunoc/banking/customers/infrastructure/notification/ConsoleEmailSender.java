@@ -1,10 +1,11 @@
-package gt.edu.cunoc.banking.customers;
+package gt.edu.cunoc.banking.customers.infrastructure.notification;
 
+import gt.edu.cunoc.banking.customers.application.port.out.IEmailSender;
 import org.springframework.stereotype.Component;
 
 // Adaptador secundario: simula el proveedor de correo imprimiendo en consola.
 @Component
-class ConsoleEmailSender implements EmailSender {
+class ConsoleEmailSender implements IEmailSender {
 
     @Override
     public void sendWelcome(String email) {

@@ -3,7 +3,7 @@ package gt.edu.cunoc.banking.customers.features.create.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import gt.edu.cunoc.banking.customers.CustomerRegistered;
+import gt.edu.cunoc.banking.customers.application.event.CustomerRegistered;
 import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.domain.Customer;
@@ -66,11 +66,6 @@ class CreateCustomerUseCaseTests {
         @Override
         public boolean existsByEmail(String email) {
             return saved.stream().anyMatch(c -> c.getEmail().equals(email));
-        }
-
-        @Override
-        public List<Customer> findAll() {
-            return List.copyOf(saved);
         }
     }
 

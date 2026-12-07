@@ -47,13 +47,6 @@ class CustomerPersistenceAdapter implements ICustomerRepository, ICustomerQueryR
     }
 
     @Override
-    public List<Customer> findAll() {
-        return jpa.findAll(Sort.by("id")).stream()
-            .map(CustomerPersistenceMapper::toDomain)
-            .toList();
-    }
-
-    @Override
     public boolean existsById(Long id) {
         return jpa.existsById(id);
     }

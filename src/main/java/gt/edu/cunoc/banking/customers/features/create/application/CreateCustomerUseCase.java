@@ -1,6 +1,6 @@
 package gt.edu.cunoc.banking.customers.features.create.application;
 
-import gt.edu.cunoc.banking.customers.CustomerRegistered;
+import gt.edu.cunoc.banking.customers.application.event.CustomerRegistered;
 import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.domain.Customer;
