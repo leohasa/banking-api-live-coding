@@ -1,6 +1,8 @@
 package gt.edu.cunoc.banking.customers.infrastructure.persistence;
 
+import gt.edu.cunoc.banking.customers.application.readmodel.CustomerDetails;
 import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
+import gt.edu.cunoc.banking.customers.application.port.out.ICustomerQueryRepository;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.domain.Customer;
 import java.util.List;
@@ -13,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 // Adaptador de salida: implementa el puerto con Spring Data JPA.
 @Component
-class CustomerPersistenceAdapter implements ICustomerRepository {
+class CustomerPersistenceAdapter implements ICustomerRepository, ICustomerQueryRepository {
     private final CustomerJpaRepository jpa;
 
     CustomerPersistenceAdapter(CustomerJpaRepository jpa) {
@@ -47,6 +49,18 @@ class CustomerPersistenceAdapter implements ICustomerRepository {
     public List<Customer> findAll() {
         return jpa.findAll(Sort.by("id")).stream()
             .map(CustomerPersistenceMapper::toDomain)
+            .toList();
+    }
+
+    @Override
+    public Optional<CustomerDetails> findDetailsById(Long id) {
+        return jpa.findById(id).map(CustomerPersistenceMapper::toDetails);
+    }
+
+    @Override
+    public List<CustomerDetails> findAllDetails() {
+        return jpa.findAll(Sort.by("id")).stream()
+            .map(CustomerPersistenceMapper::toDetails)
             .toList();
     }
 

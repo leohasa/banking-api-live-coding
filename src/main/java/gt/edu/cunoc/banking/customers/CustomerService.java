@@ -24,10 +24,6 @@ public class CustomerService {
             .toList();
     }
 
-    public CustomerResponse get(Long id) {
-        return toResponse(findCustomer(id));
-    }
-
     public CustomerResponse uploadPhoto(Long id, MultipartFile file) {
         Customer customer = findCustomer(id);
         String reference = photoStorage.store(id, file);

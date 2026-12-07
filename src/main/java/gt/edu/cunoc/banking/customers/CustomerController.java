@@ -30,11 +30,6 @@ public class CustomerController {
         return customers.list();
     }
 
-    @GetMapping("/{id}")
-    public CustomerResponse get(@PathVariable("id") Long id) {
-        return customers.get(id);
-    }
-
     @PostMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public CustomerResponse uploadPhoto(@PathVariable("id") Long id,
                                         @RequestParam("file") MultipartFile file) {
