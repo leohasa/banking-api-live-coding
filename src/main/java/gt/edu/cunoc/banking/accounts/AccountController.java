@@ -1,19 +1,14 @@
 package gt.edu.cunoc.banking.accounts;
 
 import gt.edu.cunoc.banking.accounts.AccountDtos.AccountResponse;
-import gt.edu.cunoc.banking.accounts.AccountDtos.OpenAccountRequest;
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,12 +21,6 @@ public class AccountController {
         this.accounts = accounts;
     }
 
-    @PostMapping("/accounts")
-    public ResponseEntity<AccountResponse> open(
-            @Valid @RequestBody OpenAccountRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(accounts.open(request));
-    }
-
     @GetMapping("/customers/{id}/accounts")
     public List<AccountResponse> listByCustomer(@PathVariable("id") Long id) {
         return accounts.listByCustomer(id);
@@ -41,11 +30,5 @@ public class AccountController {
     public ResponseEntity<Map<String, String>> notFound(NoSuchElementException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
             .body(Map.of("error", ex.getMessage()));
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> invalidRequest() {
-        return ResponseEntity.badRequest()
-            .body(Map.of("error", "Cliente o tipo de cuenta invalido"));
     }
 }
