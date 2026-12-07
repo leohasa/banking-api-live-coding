@@ -3,36 +3,35 @@ package gt.edu.cunoc.banking.customers;
 import gt.edu.cunoc.banking.customers.CustomerDtos.CreateCustomerRequest;
 import gt.edu.cunoc.banking.customers.CustomerDtos.CustomerResponse;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;
+import gt.edu.cunoc.banking.customers.features.create.application.CreateCustomerCommand;
+import gt.edu.cunoc.banking.customers.features.create.application.CreateCustomerUseCase;
+import gt.edu.cunoc.banking.customers.features.create.application.CreateCustomerResult;
 import gt.edu.cunoc.banking.customers.domain.Customer;
 import java.util.List;
-import java.util.Locale;
 import java.util.NoSuchElementException;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class CustomerService {
     private final ICustomerRepository customers;
-    private final ApplicationEventPublisher events;
+    private final CreateCustomerUseCase createCustomer;
     private final PhotoStorage photoStorage;
 
     public CustomerService(ICustomerRepository customers,
-                           ApplicationEventPublisher events,
+                           CreateCustomerUseCase createCustomer,
                            PhotoStorage photoStorage) {
         this.customers = customers;
-        this.events = events;
+        this.createCustomer = createCustomer;
         this.photoStorage = photoStorage;
     }
 
-    // El publicador no conoce a los suscriptores: solo anuncia que el cliente se registró.
-    @Transactional
+    // Temporal: delega en el caso de uso para que la normalización viva en un solo lugar.
     public CustomerResponse create(CreateCustomerRequest request) {
-        String email = request.email().trim().toLowerCase(Locale.ROOT);
-        Customer saved = customers.save(new Customer(request.name().trim(), email));
-        events.publishEvent(new CustomerRegistered(saved.getId(), saved.getEmail()));
-        return toResponse(saved);
+        CreateCustomerResult result = createCustomer.handle(
+            new CreateCustomerCommand(request.name(), request.email()));
+        return new CustomerResponse(result.id(), result.name(),
+            result.email(), result.photoReference());
     }
 
     public List<CustomerResponse> list() {
