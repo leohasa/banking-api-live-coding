@@ -1,11 +1,7 @@
 package gt.edu.cunoc.banking.customers;
 
-import gt.edu.cunoc.banking.customers.CustomerDtos.CreateCustomerRequest;
 import gt.edu.cunoc.banking.customers.CustomerDtos.CustomerResponse;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;
-import gt.edu.cunoc.banking.customers.features.create.application.CreateCustomerCommand;
-import gt.edu.cunoc.banking.customers.features.create.application.CreateCustomerUseCase;
-import gt.edu.cunoc.banking.customers.features.create.application.CreateCustomerResult;
 import gt.edu.cunoc.banking.customers.domain.Customer;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -15,23 +11,11 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class CustomerService {
     private final ICustomerRepository customers;
-    private final CreateCustomerUseCase createCustomer;
     private final PhotoStorage photoStorage;
 
-    public CustomerService(ICustomerRepository customers,
-                           CreateCustomerUseCase createCustomer,
-                           PhotoStorage photoStorage) {
+    public CustomerService(ICustomerRepository customers, PhotoStorage photoStorage) {
         this.customers = customers;
-        this.createCustomer = createCustomer;
         this.photoStorage = photoStorage;
-    }
-
-    // Temporal: delega en el caso de uso para que la normalización viva en un solo lugar.
-    public CustomerResponse create(CreateCustomerRequest request) {
-        CreateCustomerResult result = createCustomer.handle(
-            new CreateCustomerCommand(request.name(), request.email()));
-        return new CustomerResponse(result.id(), result.name(),
-            result.email(), result.photoReference());
     }
 
     public List<CustomerResponse> list() {

@@ -2,7 +2,8 @@ package gt.edu.cunoc.banking.customers;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gt.edu.cunoc.banking.customers.CustomerDtos.CreateCustomerRequest;
+import gt.edu.cunoc.banking.customers.features.create.application.CreateCustomerCommand;
+import gt.edu.cunoc.banking.customers.features.create.application.CreateCustomerUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,14 +18,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 class WelcomeEmailAfterCommitTests {
 
     @Autowired
-    private CustomerService customers;
+    private CreateCustomerUseCase createCustomer;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
 
     @Test
     void sendsWelcomeEmailAfterRegistrationCommits(CapturedOutput output) {
-        customers.create(new CreateCustomerRequest("Ana Commit", "ana.commit@example.test"));
+        createCustomer.handle(new CreateCustomerCommand("Ana Commit", "ana.commit@example.test"));
 
         assertThat(output).contains("[EMAIL SIMULADO] Bienvenida a ana.commit@example.test");
     }
@@ -34,7 +35,7 @@ class WelcomeEmailAfterCommitTests {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
 
         transaction.executeWithoutResult(status -> {
-            customers.create(new CreateCustomerRequest("Luis Rollback", "luis.rollback@example.test"));
+            createCustomer.handle(new CreateCustomerCommand("Luis Rollback", "luis.rollback@example.test"));
             status.setRollbackOnly();
         });
 
