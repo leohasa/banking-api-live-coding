@@ -1,5 +1,6 @@
-package gt.edu.cunoc.banking.accounts;
+package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
+import gt.edu.cunoc.banking.accounts.domain.AccountType;
 import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,7 +17,7 @@ import java.math.BigDecimal;
 
 @Entity
 @Table(name = "accounts")
-public class Account {
+public class AccountJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,12 +33,13 @@ public class Account {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal balance;
 
-    protected Account() { }
+    protected AccountJpaEntity() { }
 
-    public Account(CustomerJpaEntity customer, AccountType type) {
+    public AccountJpaEntity(Long id, CustomerJpaEntity customer, AccountType type, BigDecimal balance) {
+        this.id = id;
         this.customer = customer;
         this.type = type;
-        this.balance = BigDecimal.ZERO.setScale(2);
+        this.balance = balance;
     }
 
     public Long getId() { return id; }

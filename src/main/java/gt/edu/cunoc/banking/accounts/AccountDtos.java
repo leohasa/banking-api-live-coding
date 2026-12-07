@@ -1,5 +1,6 @@
 package gt.edu.cunoc.banking.accounts;
 
+import gt.edu.cunoc.banking.accounts.domain.AccountType;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
