@@ -5,7 +5,8 @@ Paquete raíz: `gt.edu.cunoc.banking`. Pruebas: `.\mvnw.cmd test` (PowerShell) o
 
 ## Objetivo de la refactorización
 Combinar Vertical Slice Architecture, puertos y adaptadores (hexagonal), la regla de dependencias de
-Clean Architecture y REPR, con decisiones pragmáticas.
+Clean Architecture y REPR, con decisiones pragmáticas. Segunda etapa: validación completa de la
+entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato OpenAPI al día.
 
 ## Reglas
 1. Un slice por caso de uso: `<modulo>/features/<caso>/web` (Request, Endpoint, Response, WebMapper) y
@@ -21,13 +22,18 @@ Clean Architecture y REPR, con decisiones pragmáticas.
 6. El dominio está separado de la entidad JPA: `<Entidad>JpaEntity` y su mapper viven en
    `infrastructure/persistence`; el adaptador implementa los puertos de salida.
 7. Un slice no llama a otro slice. Entre módulos, `accounts` solo puede usar `ICustomerLookup` de `customers`.
-8. Los Endpoints solo traducen HTTP (ruta, código de estado, cabeceras) y conservan sus
-   `@ExceptionHandler` locales. No crear un manejador global de errores.
-9. Se conserva el comportamiento: rutas, códigos HTTP, JSON y mensajes de error. Las pruebas de
-   integración HTTP no se modifican.
-10. Sin DDD táctico (value objects, agregados, factories), sin Mediator, sin módulos Maven ni
-    dependencias nuevas, sin requisitos funcionales nuevos.
-11. Los contratos que son interfaces llevan el prefijo `I` (`ICustomerRepository`, `IEmailSender`,
+8. Los Endpoints solo traducen HTTP (ruta, código de estado, cabeceras). La validación de forma se
+   declara en el Request con Jakarta Bean Validation, un mensaje por restricción, y se activa con
+   `@Valid`; las reglas de negocio viven en el UseCase o en el dominio.
+9. Los errores se traducen en un único manejador global, `shared/errors/GlobalExceptionHandler`
+   (`@RestControllerAdvice`), con `ProblemDetail`. Las excepciones de aplicación no conocen HTTP: heredan
+   de `NotFoundException`, `ConflictException` o `InvalidInputException` (`shared/errors`), y el
+   manejador traduce tipo → código. Los Endpoints no tienen `@ExceptionHandler` locales.
+10. Se conservan rutas, códigos HTTP y JSON de éxito. El formato de los errores, `docs/openapi.yaml` y
+    las aserciones de las pruebas de integración cambian solo en el paso que lo pida.
+11. Sin DDD táctico (value objects, agregados, factories), sin Mediator, sin módulos Maven, sin
+    requisitos funcionales nuevos y sin dependencias nuevas salvo las que el paso pida.
+12. Los contratos que son interfaces llevan el prefijo `I` (`ICustomerRepository`, `IEmailSender`,
     `ICustomerLookup`). Los repositorios de Spring Data (`<Entidad>JpaRepository`) no lo llevan: son
     detalle del adaptador.
 
