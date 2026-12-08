@@ -1,19 +1,21 @@
 openapi: 3.2.0
 info:
   title: Banking API
-  version: 0.0.1
-  summary: Primera versión de la API del sistema de banca en línea (curso Software Avanzado).
+  version: 0.2.0
+  summary: API del sistema de banca en línea (curso Software Avanzado).
   description: |
-    API REST didáctica construida con Java 25 y Spring Boot 4 (MVC en capas, JPA y H2 en memoria).
+    API REST didáctica construida con Java 25 y Spring Boot 4 (slices REPR, puertos y adaptadores, JPA y H2 en memoria).
     Permite registrar y consultar clientes, abrir y listar cuentas y asociar una fotografía al cliente.
 
     - Prototipo sin autenticación; escucha solo en `127.0.0.1`.
     - Los datos se pierden al reiniciar (H2 en memoria con `create-drop`).
     - El correo de bienvenida y el almacenamiento de fotografías están simulados: se imprimen en consola
       (`[EMAIL SIMULADO]` y `[IMAGEN SIMULADA]`).
-    - Los errores de negocio se devuelven como `Error` (`{"error": "..."}`). Los errores que resuelve Spring
-      antes de llegar al controlador (JSON mal formado, valores de enumeración desconocidos) usan el formato
-      por defecto `SpringError`.
+    - Todos los errores se devuelven como Problem Details (RFC 9457) con el tipo de medio
+      `application/problem+json`: esquema `Problem`, y `ValidationProblem` (con la extensión `errors`) cuando
+      falla la validación de forma.
+    - Cambio incompatible en 0.2.0: los cuerpos de error `{"error": "..."}` de 0.0.1 se reemplazaron por
+      Problem Details.
 servers:
   - url: http://127.0.0.1:8080
     description: Ejecución local
@@ -92,15 +94,7 @@ paths:
                 email: ana.lopez@example.com
                 photoReference: null
         '400':
-          description: Nombre o correo inválido, o cuerpo JSON mal formado.
-          content:
-            application/json:
-              schema:
-                oneOf:
-                  - $ref: '#/components/schemas/Error'
-                  - $ref: '#/components/schemas/SpringError'
-              example:
-                error: Nombre o correo invalido
+          $ref: '#/components/responses/InvalidCustomer'
         '409':
           $ref: '#/components/responses/CustomerConflict'
 
@@ -163,22 +157,34 @@ paths:
         '400':
           description: Archivo vacío, tipo no permitido o identificador no numérico.
           content:
-            application/json:
+            application/problem+json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/Problem'
               examples:
                 tipoNoPermitido:
                   summary: Archivo que no es PNG ni JPEG
                   value:
-                    error: Solo se aceptan PNG y JPEG
+                    type: https://banking.example/problems/invalid-input
+                    title: Entrada inválida
+                    status: 400
+                    detail: Solo se aceptan PNG y JPEG
+                    instance: /api/customers/1/photo
                 archivoVacio:
                   summary: Archivo vacío
                   value:
-                    error: Imagen vacia o superior a 2 MB
+                    type: https://banking.example/problems/invalid-input
+                    title: Entrada inválida
+                    status: 400
+                    detail: Imagen vacia o superior a 2 MB
+                    instance: /api/customers/1/photo
         '404':
           $ref: '#/components/responses/CustomerNotFound'
         '413':
-          description: El archivo supera el límite de carga (2 MB por archivo, 3 MB por petición). Respuesta sin cuerpo.
+          description: El archivo supera el límite de carga (2 MB por archivo, 3 MB por petición).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 
   /api/customers/{id}/accounts:
     parameters:
@@ -198,11 +204,7 @@ paths:
                 items:
                   $ref: '#/components/schemas/AccountResponse'
         '400':
-          description: Identificador no numérico.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SpringError'
+          $ref: '#/components/responses/InvalidId'
         '404':
           $ref: '#/components/responses/CustomerNotFound'
 
@@ -234,15 +236,35 @@ paths:
                 type: SAVINGS
                 balance: 0.00
         '400':
-          description: Cliente o tipo de cuenta inválido, o cuerpo JSON mal formado (incluye un `type` desconocido).
+          description: |
+            Cliente o tipo de cuenta faltante o inválido (`ValidationProblem`), o cuerpo JSON mal formado,
+            incluido un `type` desconocido (`Problem` con `type` `.../malformed-body`).
           content:
-            application/json:
+            application/problem+json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/Error'
-                  - $ref: '#/components/schemas/SpringError'
-              example:
-                error: Cliente o tipo de cuenta invalido
+                  - $ref: '#/components/schemas/ValidationProblem'
+                  - $ref: '#/components/schemas/Problem'
+              examples:
+                tipoFaltante:
+                  summary: Falta el tipo de cuenta
+                  value:
+                    type: https://banking.example/problems/validation
+                    title: Datos de entrada inválidos
+                    status: 400
+                    detail: La petición tiene campos inválidos
+                    instance: /api/accounts
+                    errors:
+                      - field: type
+                        message: El tipo de cuenta es obligatorio
+                tipoDesconocido:
+                  summary: Tipo de cuenta desconocido (PLATINUM)
+                  value:
+                    type: https://banking.example/problems/malformed-body
+                    title: Cuerpo de la petición inválido
+                    status: 400
+                    detail: El cuerpo no es un JSON válido o contiene valores no permitidos
+                    instance: /api/accounts
         '404':
           $ref: '#/components/responses/CustomerNotFound'
 
@@ -262,27 +284,76 @@ components:
     CustomerNotFound:
       description: El cliente no existe.
       content:
-        application/json:
+        application/problem+json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: '#/components/schemas/Problem'
           example:
-            error: Cliente no encontrado
+            type: https://banking.example/problems/not-found
+            title: Recurso no encontrado
+            status: 404
+            detail: Cliente no encontrado
+            instance: /api/customers/999
     CustomerConflict:
       description: Ya existe un cliente con el mismo correo (después de normalizarlo).
       content:
-        application/json:
+        application/problem+json:
           schema:
-            $ref: '#/components/schemas/Error'
+            $ref: '#/components/schemas/Problem'
           example:
-            error: Conflicto de datos del cliente
-    InvalidId:
-      description: Identificador no numérico. El mensaje proviene de la excepción de conversión de Java.
+            type: https://banking.example/problems/conflict
+            title: Conflicto con el estado actual
+            status: 409
+            detail: 'El correo ya esta registrado: ana.lopez@example.com'
+            instance: /api/customers
+    InvalidCustomer:
+      description: Nombre o correo inválido (`ValidationProblem`), o cuerpo JSON mal formado (`Problem`).
       content:
-        application/json:
+        application/problem+json:
           schema:
-            $ref: '#/components/schemas/Error'
+            oneOf:
+              - $ref: '#/components/schemas/ValidationProblem'
+              - $ref: '#/components/schemas/Problem'
           example:
-            error: 'For input string: "abc"'
+            type: https://banking.example/problems/validation
+            title: Datos de entrada inválidos
+            status: 400
+            detail: La petición tiene campos inválidos
+            instance: /api/customers
+            errors:
+              - field: name
+                message: El nombre es obligatorio
+              - field: email
+                message: El correo no tiene un formato válido
+    InvalidId:
+      description: |
+        Identificador no numérico (`Problem` con `type` `.../invalid-parameter`) o no positivo
+        (`ValidationProblem` con el campo `id`).
+      content:
+        application/problem+json:
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/ValidationProblem'
+              - $ref: '#/components/schemas/Problem'
+          examples:
+            noNumerico:
+              summary: GET /api/customers/abc
+              value:
+                type: https://banking.example/problems/invalid-parameter
+                title: Parámetro inválido
+                status: 400
+                detail: El parámetro 'id' no tiene un valor válido
+                instance: /api/customers/abc
+            noPositivo:
+              summary: GET /api/customers/-1
+              value:
+                type: https://banking.example/problems/validation
+                title: Datos de entrada inválidos
+                status: 400
+                detail: La petición tiene parámetros inválidos
+                instance: /api/customers/-1
+                errors:
+                  - field: id
+                    message: El identificador debe ser positivo
 
   schemas:
     Status:
@@ -363,25 +434,46 @@ components:
           description: Saldo con dos decimales; 0.00 al abrir la cuenta.
           example: 0.00
 
-    Error:
+    Problem:
       type: object
-      required: [error]
+      description: Problem Details (RFC 9457). Todas las respuestas de error usan este formato.
+      required: [type, title, status, detail, instance]
       properties:
-        error:
+        type:
           type: string
-          description: Mensaje de error de negocio.
-
-    SpringError:
-      type: object
-      description: Formato de error por defecto de Spring Boot para errores resueltos antes del controlador.
-      required: [timestamp, status, error, path]
-      properties:
-        timestamp:
+          format: uri
+          description: URI que identifica el tipo de problema (`about:blank` en errores genéricos de Spring).
+          example: https://banking.example/problems/not-found
+        title:
           type: string
-          format: date-time
+          description: Resumen del tipo de problema.
         status:
           type: integer
-        error:
+          description: Código de estado HTTP.
+        detail:
           type: string
-        path:
+          description: Explicación de esta ocurrencia, sin detalles internos.
+        instance:
           type: string
+          format: uri-reference
+          description: Ruta de la petición que produjo el problema.
+
+    ValidationProblem:
+      description: Problem Details con la extensión `errors`, un elemento por restricción incumplida.
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field:
+                    type: string
+                    example: email
+                  message:
+                    type: string
+                    example: El correo no tiene un formato válido

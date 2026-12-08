@@ -1,0 +1,141 @@
+package gt.edu.cunoc.banking.shared.errors;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+// Único traductor de errores: tipo de excepción → código HTTP y Problem Details (RFC 9457).
+// ResponseEntityExceptionHandler ya traduce los errores de Spring MVC (JSON mal formado, tipo de
+// parámetro, validación de parámetros, 405, 406, 415) a ProblemDetail.
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final String TYPE_BASE = "https://banking.example/problems/";
+
+    @ExceptionHandler(NotFoundException.class)
+    ProblemDetail notFound(NotFoundException ex, HttpServletRequest request) {
+        return at(request, problem(HttpStatus.NOT_FOUND, "not-found", "Recurso no encontrado", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    ProblemDetail conflict(ConflictException ex, HttpServletRequest request) {
+        return at(request, problem(HttpStatus.CONFLICT, "conflict", "Conflicto con el estado actual", ex.getMessage()));
+    }
+
+    @ExceptionHandler(InvalidInputException.class)
+    ProblemDetail invalidInput(InvalidInputException ex, HttpServletRequest request) {
+        return at(request, problem(HttpStatus.BAD_REQUEST, "invalid-input", "Entrada inválida", ex.getMessage()));
+    }
+
+    // Una restricción de la base que no se tradujo antes: 409 sin el mensaje SQL.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ProblemDetail dataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        log.warn("Violación de integridad de datos", ex);
+        return at(request, problem(HttpStatus.CONFLICT, "conflict", "Conflicto con el estado actual",
+            "Los datos enviados chocan con datos ya registrados"));
+    }
+
+    // Cualquier otro error: 500 genérico; la traza queda solo en el log del servidor.
+    @ExceptionHandler(Exception.class)
+    ProblemDetail unexpected(Exception ex, HttpServletRequest request) {
+        log.error("Error no controlado", ex);
+        return at(request, problem(HttpStatus.INTERNAL_SERVER_ERROR, "internal-error", "Error interno",
+            "Ocurrió un error inesperado"));
+    }
+
+    // Validación de forma del Request (@Valid): 400 con la extensión errors (campo y mensaje).
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status,
+            WebRequest request) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "validation", "Datos de entrada inválidos",
+            "La petición tiene campos inválidos");
+        List<Map<String, String>> errors = ex.getBindingResult().getFieldErrors().stream()
+            .map(error -> Map.of("field", error.getField(), "message", messageOf(error.getDefaultMessage())))
+            .toList();
+        problem.setProperty("errors", errors);
+        return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    // Validación de parámetros del método (por ejemplo, @Positive en el {id} de la ruta).
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(
+            HandlerMethodValidationException ex, HttpHeaders headers, HttpStatusCode status,
+            WebRequest request) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "validation", "Datos de entrada inválidos",
+            "La petición tiene parámetros inválidos");
+        List<Map<String, String>> errors = ex.getParameterValidationResults().stream()
+            .flatMap(result -> result.getResolvableErrors().stream()
+                .map(error -> Map.of("field", result.getMethodParameter().getParameterName(),
+                    "message", messageOf(error.getDefaultMessage()))))
+            .toList();
+        problem.setProperty("errors", errors);
+        return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    // Tipo de parámetro incorrecto (por ejemplo, /api/customers/abc): sin el mensaje de conversión.
+    @Override
+    protected ResponseEntity<Object> handleTypeMismatch(
+            TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "invalid-parameter", "Parámetro inválido",
+            "El parámetro '" + ex.getPropertyName() + "' no tiene un valor válido");
+        return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    // Cuerpo ilegible: JSON mal formado o un valor de enumeración desconocido.
+    @Override
+    protected ResponseEntity<Object> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status,
+            WebRequest request) {
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "malformed-body", "Cuerpo de la petición inválido",
+            "El cuerpo no es un JSON válido o contiene valores no permitidos");
+        return handleExceptionInternal(ex, problem, headers, status, request);
+    }
+
+    // Spring no completa instance: se asigna la ruta de la petición a todo ProblemDetail.
+    @Override
+    protected ResponseEntity<Object> createResponseEntity(
+            Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+        if (body instanceof ProblemDetail problem && request instanceof ServletWebRequest servlet) {
+            at(servlet.getRequest(), problem);
+        }
+        return super.createResponseEntity(body, headers, statusCode, request);
+    }
+
+    private static ProblemDetail at(HttpServletRequest request, ProblemDetail problem) {
+        if (problem.getInstance() == null) {
+            problem.setInstance(URI.create(request.getRequestURI()));
+        }
+        return problem;
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String type, String title, String detail) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
+        problem.setType(URI.create(TYPE_BASE + type));
+        problem.setTitle(title);
+        return problem;
+    }
+
+    private static String messageOf(String message) {
+        return message == null ? "Valor inválido" : message;
+    }
+}

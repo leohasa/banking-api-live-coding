@@ -1,6 +1,7 @@
 package gt.edu.cunoc.banking;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
@@ -67,7 +68,13 @@ class BankingApiIntegrationTests {
                     {"name": "", "email": "no-es-correo"}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").value("Nombre o correo invalido"));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.title").value("Datos de entrada inválidos"))
+            .andExpect(jsonPath("$.instance").value("/api/customers"))
+            .andExpect(jsonPath("$.errors[*].field", containsInAnyOrder("name", "email")))
+            .andExpect(jsonPath("$.errors[?(@.field == 'email')].message")
+                .value("El correo no tiene un formato válido"));
     }
 
     @Test
@@ -80,14 +87,34 @@ class BankingApiIntegrationTests {
                     {"name": "Bruno Duplicado", "email": "Bruno.Diaz@Example.com"}
                     """))
             .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.error").value("Conflicto de datos del cliente"));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.type").value("https://banking.example/problems/conflict"))
+            .andExpect(jsonPath("$.status").value(409))
+            .andExpect(jsonPath("$.detail").value("El correo ya esta registrado: bruno.diaz@example.com"));
     }
 
     @Test
     void returnsNotFoundForMissingCustomer() throws Exception {
         mvc.perform(get("/api/customers/{id}", 999))
             .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.error").value("Cliente no encontrado"));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.detail").value("Cliente no encontrado"))
+            .andExpect(jsonPath("$.instance").value("/api/customers/999"));
+    }
+
+    @Test
+    void rejectsInvalidCustomerIdentifiers() throws Exception {
+        mvc.perform(get("/api/customers/{id}", "abc"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.detail").value("El parámetro 'id' no tiene un valor válido"));
+
+        mvc.perform(get("/api/customers/{id}", -1))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.errors[0].field").value("id"))
+            .andExpect(jsonPath("$.errors[0].message").value("El identificador debe ser positivo"));
     }
 
     @Test
@@ -126,7 +153,7 @@ class BankingApiIntegrationTests {
                     {"customerId": 999, "type": "SAVINGS"}
                     """))
             .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.error").value("Cliente no encontrado"));
+            .andExpect(jsonPath("$.detail").value("Cliente no encontrado"));
 
         mvc.perform(post("/api/accounts")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -134,7 +161,18 @@ class BankingApiIntegrationTests {
                     {"customerId": 1}
                     """))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").value("Cliente o tipo de cuenta invalido"));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.errors[0].field").value("type"))
+            .andExpect(jsonPath("$.errors[0].message").value("El tipo de cuenta es obligatorio"));
+
+        mvc.perform(post("/api/accounts")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"customerId": 1, "type": "PLATINUM"}
+                    """))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.type").value("https://banking.example/problems/malformed-body"));
 
         mvc.perform(get("/api/customers/{id}/accounts", 999))
             .andExpect(status().isNotFound());
@@ -159,12 +197,13 @@ class BankingApiIntegrationTests {
         mvc.perform(multipart("/api/customers/{id}/photo", id)
                 .file(new MockMultipartFile("file", "nota.txt", "text/plain", "texto".getBytes())))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").value("Solo se aceptan PNG y JPEG"));
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.detail").value("Solo se aceptan PNG y JPEG"));
 
         mvc.perform(multipart("/api/customers/{id}/photo", id)
                 .file(new MockMultipartFile("file", "vacia.png", "image/png", new byte[0])))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.error").value("Imagen vacia o superior a 2 MB"));
+            .andExpect(jsonPath("$.detail").value("Imagen vacia o superior a 2 MB"));
 
         mvc.perform(multipart("/api/customers/{id}/photo", 999)
                 .file(new MockMultipartFile("file", "foto.png", "image/png", PNG)))
