@@ -3,6 +3,7 @@ package gt.edu.cunoc.banking.accounts.features.listbycustomer.web;
 import gt.edu.cunoc.banking.accounts.features.listbycustomer.application.ListAccountsByCustomerUseCase;
 import gt.edu.cunoc.banking.customers.application.exception.CustomerNotFoundException;
 import java.util.List;
+import jakarta.validation.constraints.Positive;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +21,7 @@ public class ListAccountsByCustomerEndpoint {
     }
 
     @GetMapping("/api/customers/{id}/accounts")
-    public List<ListAccountsByCustomerResponse> list(@PathVariable("id") Long id) {
+    public List<ListAccountsByCustomerResponse> list(@PathVariable("id") @Positive(message = "El identificador debe ser positivo") Long id) {
         return ListAccountsByCustomerWebMapper.toResponse(
             useCase.handle(ListAccountsByCustomerWebMapper.toQuery(id)));
     }

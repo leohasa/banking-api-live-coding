@@ -5,7 +5,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
 public record OpenAccountRequest(
-    @NotNull @Positive Long customerId,
-    @NotNull AccountType type
+    @NotNull(message = "El cliente es obligatorio")
+    @Positive(message = "El identificador del cliente debe ser positivo")
+    Long customerId,
+
+    @NotNull(message = "El tipo de cuenta es obligatorio")
+    AccountType type
 ) {
 }
