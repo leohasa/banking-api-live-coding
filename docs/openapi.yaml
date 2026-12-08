@@ -437,12 +437,14 @@ components:
     Problem:
       type: object
       description: Problem Details (RFC 9457). Todas las respuestas de error usan este formato.
-      required: [type, title, status, detail, instance]
+      required: [title, status, detail, instance]
       properties:
         type:
           type: string
           format: uri
-          description: URI que identifica el tipo de problema (`about:blank` en errores genéricos de Spring).
+          description: |
+            URI que identifica el tipo de problema. Se omite en los errores que traduce Spring sin tipo propio
+            (por ejemplo, 406 y 415): equivale a `about:blank`.
           example: https://banking.example/problems/not-found
         title:
           type: string

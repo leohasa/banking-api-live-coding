@@ -18,7 +18,7 @@ Content-Type: application/json
 ### 4. Consultar cliente -> 200
 GET {{baseUrl}}/api/customers/1
 
-### 5. Datos invalidos -> 400
+### 5. Datos invalidos -> 400 Problem Details con errors (name y email)
 POST {{baseUrl}}/api/customers
 Content-Type: application/json
 
@@ -27,7 +27,7 @@ Content-Type: application/json
   "email": "no-es-correo"
 }
 
-### 6. Correo duplicado -> 409
+### 6. Correo duplicado -> 409 Problem Details
 POST {{baseUrl}}/api/customers
 Content-Type: application/json
 
@@ -36,7 +36,7 @@ Content-Type: application/json
   "email": "ana.lopez@example.com"
 }
 
-### 7. Cliente inexistente -> 404
+### 7. Cliente inexistente -> 404 Problem Details
 GET {{baseUrl}}/api/customers/999
 
 ### 8. Abrir cuenta de ahorro -> 201, saldo 0.00
@@ -57,7 +57,7 @@ Content-Type: application/json
   "type": "CHECKING"
 }
 
-### 10. Cuenta sin tipo -> 400
+### 10. Cuenta sin tipo -> 400 Problem Details con errors (type)
 POST {{baseUrl}}/api/accounts
 Content-Type: application/json
 
@@ -65,7 +65,7 @@ Content-Type: application/json
   "customerId": 1
 }
 
-### 11. Cuenta para cliente inexistente -> 404
+### 11. Cuenta para cliente inexistente -> 404 Problem Details
 POST {{baseUrl}}/api/accounts
 Content-Type: application/json
 
@@ -88,7 +88,7 @@ Content-Type: image/png
 < ./foto-ejemplo.png
 --FotoBoundary--
 
-### 14. Archivo que no es imagen -> 400
+### 14. Archivo que no es imagen -> 400 Problem Details
 POST {{baseUrl}}/api/customers/1/photo
 Content-Type: multipart/form-data; boundary=FotoBoundary
 
@@ -98,3 +98,30 @@ Content-Type: text/plain
 
 Esto no es una imagen
 --FotoBoundary--
+
+# Casos negativos: todas las respuestas de error usan Content-Type application/problem+json.
+
+### 15. Tipo de cuenta desconocido -> 400 Problem Details (malformed-body)
+POST {{baseUrl}}/api/accounts
+Content-Type: application/json
+
+{
+  "customerId": 1,
+  "type": "PLATINUM"
+}
+
+### 16. Identificador no numerico -> 400 Problem Details (invalid-parameter)
+GET {{baseUrl}}/api/customers/abc
+
+### 17. Identificador no positivo -> 400 Problem Details con errors (id)
+GET {{baseUrl}}/api/customers/-1
+
+### 18. Representacion no disponible -> 406 Problem Details
+GET {{baseUrl}}/api/customers/1
+Accept: application/xml
+
+### 19. Tipo de contenido no soportado -> 415 Problem Details
+POST {{baseUrl}}/api/customers
+Content-Type: text/plain
+
+Ana Lopez
