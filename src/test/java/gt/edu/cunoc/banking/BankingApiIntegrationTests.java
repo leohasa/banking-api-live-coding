@@ -44,6 +44,13 @@ class BankingApiIntegrationTests {
     }
 
     @Test
+    void exposesGeneratedOpenApi() throws Exception {
+        mvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.paths['/api/customers']").exists());
+    }
+
+    @Test
     void registersCustomerAndSendsWelcomeEmail(CapturedOutput output) throws Exception {
         Long id = createCustomer("Ana Lopez", "ANA.LOPEZ@EXAMPLE.COM");
 
