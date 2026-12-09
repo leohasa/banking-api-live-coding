@@ -60,9 +60,9 @@ class BankingApiIntegrationTests {
             .andExpect(jsonPath("$.email").value("ana.lopez@example.com"))
             .andExpect(jsonPath("$.photoReference").doesNotExist());
 
-        mvc.perform(get("/api/customers"))
+        mvc.perform(get("/api/customers").param("name", "Ana Lopez"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[?(@.id == %d)]", id).exists());
+            .andExpect(jsonPath("$.content[?(@.id == %d)]", id).exists());
 
         assertThat(output.getOut()).contains("[EMAIL SIMULADO] Bienvenida a ana.lopez@example.com");
     }
@@ -122,6 +122,43 @@ class BankingApiIntegrationTests {
             .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.errors[0].field").value("id"))
             .andExpect(jsonPath("$.errors[0].message").value("El identificador debe ser positivo"));
+    }
+
+    @Test
+    void listsCustomersByPageWithFilterAndSort() throws Exception {
+        createCustomer("Paginado Carmen", "paginado.carmen@example.com");
+        createCustomer("Paginado Alba", "paginado.alba@example.com");
+        createCustomer("Paginado Beto", "paginado.beto@example.com");
+
+        mvc.perform(get("/api/customers")
+                .param("name", "paginado").param("sort", "name,asc").param("size", "2"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(2))
+            .andExpect(jsonPath("$.content[0].name").value("Paginado Alba"))
+            .andExpect(jsonPath("$.content[1].name").value("Paginado Beto"))
+            .andExpect(jsonPath("$.page.size").value(2))
+            .andExpect(jsonPath("$.page.number").value(0))
+            .andExpect(jsonPath("$.page.totalElements").value(3))
+            .andExpect(jsonPath("$.page.totalPages").value(2));
+
+        mvc.perform(get("/api/customers")
+                .param("name", "PAGINADO").param("sort", "name,asc").param("size", "2").param("page", "1"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.content.length()").value(1))
+            .andExpect(jsonPath("$.content[0].name").value("Paginado Carmen"));
+    }
+
+    @Test
+    void rejectsInvalidPaginationParameters() throws Exception {
+        mvc.perform(get("/api/customers").param("size", "500"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.errors[0].field").value("size"))
+            .andExpect(jsonPath("$.errors[0].message").value("El tamaño de página debe ser como máximo 100"));
+
+        mvc.perform(get("/api/customers").param("sort", "email,asc"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.errors[0].field").value("sort"));
     }
 
     @Test

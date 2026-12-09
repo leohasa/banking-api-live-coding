@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Banking API
-  version: 0.2.0
+  version: 0.3.0
   summary: API del sistema de banca en línea (curso Software Avanzado).
   description: |
     API REST didáctica construida con Java 25 y Spring Boot 4 (slices REPR, puertos y adaptadores, JPA y H2 en memoria).
@@ -48,17 +48,67 @@ paths:
     get:
       tags: [Clientes]
       operationId: listCustomers
-      summary: Listar clientes
-      description: Devuelve todos los clientes ordenados por `id` ascendente.
+      summary: Listar clientes por página
+      description: |
+        Devuelve una página de clientes. El filtro `name` busca el texto dentro del nombre sin distinguir
+        mayúsculas; el orden por `name` se desempata por `id` para que sea estable entre páginas.
+        Cambio incompatible respecto a 0.2.0: la respuesta ya no es un arreglo, sino un objeto con `content` y `page`.
+      parameters:
+        - name: name
+          in: query
+          required: false
+          description: Texto que debe contener el nombre (sin distinguir mayúsculas).
+          schema:
+            type: string
+            maxLength: 120
+          example: ana
+        - name: page
+          in: query
+          required: false
+          description: Número de página, desde 0.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          required: false
+          description: Elementos por página.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: sort
+          in: query
+          required: false
+          description: Campo y dirección del orden.
+          schema:
+            type: string
+            enum: ['id,asc', 'id,desc', 'name,asc', 'name,desc']
+            default: name,asc
       responses:
         '200':
-          description: Lista de clientes (vacía si no hay registros).
+          description: Página de clientes (`content` vacío si no hay coincidencias).
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/CustomerResponse'
+                $ref: '#/components/schemas/CustomerPage'
+        '400':
+          description: Algún parámetro de consulta no cumple sus restricciones.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+              example:
+                type: https://banking.example/problems/validation
+                title: Datos de entrada inválidos
+                status: 400
+                detail: La petición tiene campos inválidos
+                instance: /api/customers
+                errors:
+                  - field: size
+                    message: El tamaño de página debe ser como máximo 100
     post:
       tags: [Clientes]
       operationId: createCustomer
@@ -398,6 +448,33 @@ components:
           type: [string, 'null']
           description: Referencia simulada de la fotografía; `null` si no se ha cargado.
           example: mock://customers/1/a83c2669-1c02-4dae-b596-a458400eef91
+
+    CustomerPage:
+      type: object
+      required: [content, page]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerResponse'
+        page:
+          type: object
+          required: [size, number, totalElements, totalPages]
+          properties:
+            size:
+              type: integer
+              example: 20
+            number:
+              type: integer
+              description: Número de la página devuelta, desde 0.
+              example: 0
+            totalElements:
+              type: integer
+              format: int64
+              example: 143
+            totalPages:
+              type: integer
+              example: 8
 
     AccountType:
       type: string

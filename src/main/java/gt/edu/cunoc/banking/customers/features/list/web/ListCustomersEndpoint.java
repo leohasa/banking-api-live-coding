@@ -1,8 +1,7 @@
 package gt.edu.cunoc.banking.customers.features.list.web;
 
 import gt.edu.cunoc.banking.customers.features.list.application.ListCustomersUseCase;
-import gt.edu.cunoc.banking.customers.features.list.application.ListCustomersQuery;
-import java.util.List;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -14,8 +13,10 @@ public class ListCustomersEndpoint {
         this.useCase = useCase;
     }
 
+    // Sin anotación, Spring llena el Request desde los parámetros de consulta (?name=&page=&size=&sort=).
     @GetMapping("/api/customers")
-    public List<ListCustomersResponse> list() {
-        return ListCustomersWebMapper.toResponse(useCase.handle(new ListCustomersQuery()));
+    public ListCustomersPageResponse list(@Valid ListCustomersRequest request) {
+        return ListCustomersWebMapper.toResponse(
+            useCase.handle(ListCustomersWebMapper.toQuery(request)));
     }
 }

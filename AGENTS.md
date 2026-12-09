@@ -29,13 +29,18 @@ entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato
    (`@RestControllerAdvice`), con `ProblemDetail`. Las excepciones de aplicación no conocen HTTP: heredan
    de `NotFoundException`, `ConflictException` o `InvalidInputException` (`shared/errors`), y el
    manejador traduce tipo → código. Los Endpoints no tienen `@ExceptionHandler` locales.
-10. Se conservan rutas, códigos HTTP y JSON de éxito. El formato de los errores, `docs/openapi.yaml` y
+10. Se conservan rutas, códigos HTTP y JSON de éxito, salvo en el paso que pida cambiarlos. El formato de los errores, `docs/openapi.yaml` y
     las aserciones de las pruebas de integración cambian solo en el paso que lo pida.
 11. Sin DDD táctico (value objects, agregados, factories), sin Mediator, sin módulos Maven, sin
     requisitos funcionales nuevos y sin dependencias nuevas salvo las que el paso pida.
 12. Los contratos que son interfaces llevan el prefijo `I` (`ICustomerRepository`, `IEmailSender`,
     `ICustomerLookup`). Los repositorios de Spring Data (`<Entidad>JpaRepository`) no lo llevan: son
     detalle del adaptador.
+13. Los listados se paginan: parámetros de consulta `page` (desde 0), `size` (con valor por defecto y
+    tope) y `sort` (solo campos permitidos, desempate por `id`), declarados y validados en un Request.
+    La respuesta es `{ "content": [...], "page": { size, number, totalElements, totalPages } }`.
+    `Pageable` y `Page` de Spring Data se quedan en el adaptador; el UseCase recibe una Query y
+    devuelve un modelo de lectura de página.
 
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.

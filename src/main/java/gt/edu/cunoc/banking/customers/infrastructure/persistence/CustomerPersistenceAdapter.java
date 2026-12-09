@@ -1,16 +1,20 @@
 package gt.edu.cunoc.banking.customers.infrastructure.persistence;
 
 import gt.edu.cunoc.banking.customers.application.readmodel.CustomerDetails;
+import gt.edu.cunoc.banking.customers.application.readmodel.CustomerPage;
+import gt.edu.cunoc.banking.customers.application.readmodel.CustomerSearch;
 import gt.edu.cunoc.banking.customers.application.ICustomerLookup;
 import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerQueryRepository;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;
 import gt.edu.cunoc.banking.customers.domain.Customer;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
@@ -57,10 +61,19 @@ class CustomerPersistenceAdapter implements ICustomerRepository, ICustomerQueryR
     }
 
     @Override
-    public List<CustomerDetails> findAllDetails() {
-        return jpa.findAll(Sort.by("id")).stream()
-            .map(CustomerPersistenceMapper::toDetails)
-            .toList();
+    public CustomerPage findDetails(CustomerSearch search) {
+        Sort.Direction direction = search.ascending() ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Sort sort = Sort.by(direction, search.sortProperty());
+        if (!"id".equals(search.sortProperty())) {
+            sort = sort.and(Sort.by("id"));   // desempate: el orden es estable entre páginas
+        }
+        Pageable pageable = PageRequest.of(search.page(), search.size(), sort);
+        Page<CustomerJpaEntity> result = search.name() == null
+            ? jpa.findAll(pageable)
+            : jpa.findByNameContainingIgnoreCase(search.name(), pageable);
+        return new CustomerPage(
+            result.getContent().stream().map(CustomerPersistenceMapper::toDetails).toList(),
+            result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
     }
 
     // Solo la restricción única del correo se traduce a una excepción del core.

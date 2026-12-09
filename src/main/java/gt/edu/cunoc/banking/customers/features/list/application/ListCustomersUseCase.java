@@ -1,8 +1,8 @@
 package gt.edu.cunoc.banking.customers.features.list.application;
 
-import gt.edu.cunoc.banking.customers.application.readmodel.CustomerDetails;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerQueryRepository;
-import java.util.List;
+import gt.edu.cunoc.banking.customers.application.readmodel.CustomerPage;
+import gt.edu.cunoc.banking.customers.application.readmodel.CustomerSearch;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +15,8 @@ public class ListCustomersUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<CustomerDetails> handle(ListCustomersQuery query) {
-        return customers.findAllDetails();
+    public CustomerPage handle(ListCustomersQuery query) {
+        return customers.findDetails(new CustomerSearch(
+            query.name(), query.page(), query.size(), query.sortProperty(), query.ascending()));
     }
 }

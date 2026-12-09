@@ -3,7 +3,7 @@
 ### 1. Estado del servicio -> 200
 GET {{baseUrl}}/api/status
 
-### 2. Lista inicial de clientes -> 200 []
+### 2. Lista inicial de clientes -> 200 {content: [], page: {...}}
 GET {{baseUrl}}/api/customers
 
 ### 3. Registrar cliente -> 201 + Location, correo normalizado
@@ -125,3 +125,12 @@ POST {{baseUrl}}/api/customers
 Content-Type: text/plain
 
 Ana Lopez
+
+### 20. Clientes filtrados, ordenados y paginados -> 200 {content, page}
+GET {{baseUrl}}/api/customers?name=ana&sort=name,asc&page=0&size=2
+
+### 21. Tamano de pagina fuera de rango -> 400 Problem Details con errors (size)
+GET {{baseUrl}}/api/customers?size=500
+
+### 22. Orden por un campo no permitido -> 400 Problem Details con errors (sort)
+GET {{baseUrl}}/api/customers?sort=email,asc
