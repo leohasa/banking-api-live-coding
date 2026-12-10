@@ -1,0 +1,15 @@
+# PostgreSQL local para desarrollo. Las credenciales se leen de .env (no se versiona).
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: banking
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"   # solo en este equipo; DB_PORT si 5432 está ocupado
+    volumes:
+      - banking-data:/var/lib/postgresql/data
+
+volumes:
+  banking-data:
