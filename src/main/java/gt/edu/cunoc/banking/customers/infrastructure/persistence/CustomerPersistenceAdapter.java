@@ -3,7 +3,7 @@ package gt.edu.cunoc.banking.customers.infrastructure.persistence;
 import gt.edu.cunoc.banking.customers.application.readmodel.CustomerDetails;
 import gt.edu.cunoc.banking.customers.application.readmodel.CustomerPage;
 import gt.edu.cunoc.banking.customers.application.readmodel.CustomerSearch;
-import gt.edu.cunoc.banking.customers.application.ICustomerLookup;
+import gt.edu.cunoc.banking.customers.application.api.ICustomerLookup;
 import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerQueryRepository;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;

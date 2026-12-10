@@ -15,7 +15,7 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
 1. Un slice por caso de uso: `<modulo>/features/<caso>/web` (Request, Endpoint, Response, WebMapper) y
    `<modulo>/features/<caso>/application` (Command o Query, UseCase, Result).
 2. Lo compartido de un módulo vive en `<modulo>/domain`, `<modulo>/application` (puertos de salida en
-   `port/out`; eventos en `event`; excepciones en `exception`; modelos de lectura en `readmodel`) y
+   `port/out`; contrato para otros módulos en `api`; eventos en `event`; excepciones en `exception`; modelos de lectura en `readmodel`) y
    `<modulo>/infrastructure` (`persistence`, `notification`, `storage`: un subpaquete por responsabilidad).
 3. El dominio (`domain`) es Java puro: sin Spring, sin Jakarta Persistence, sin Jakarta Validation.
 4. Los casos de uso (`<Caso>UseCase`) no reciben Requests ni devuelven Responses HTTP, ni usan entidades JPA, `ResponseEntity`,
@@ -25,6 +25,8 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
 6. El dominio está separado de la entidad JPA: `<Entidad>JpaEntity` y su mapper viven en
    `infrastructure/persistence`; el adaptador implementa los puertos de salida.
 7. Un slice no llama a otro slice. Entre módulos, `accounts` solo puede usar `ICustomerLookup` de `customers`.
+   El contrato que un módulo publica para otros módulos vive en `<modulo>/application/api`; `port/out`
+   es solo para lo que el módulo necesita de afuera (base de datos, correo, almacenamiento).
 8. Los Endpoints solo traducen HTTP (ruta, código de estado, cabeceras). La validación de forma se
    declara en el Request con Jakarta Bean Validation, un mensaje por restricción, y se activa con
    `@Valid`; las reglas de negocio viven en el UseCase o en el dominio.
