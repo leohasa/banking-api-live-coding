@@ -158,3 +158,12 @@ POST {{baseUrl}}/api/transfers
 Content-Type: application/json
 
 {"sourceAccountId": 2, "targetAccountId": 999, "amount": 10.00}
+
+### 27. Estado de cuenta de diciembre (despues de la peticion 23) -> 200 con lineas
+GET {{baseUrl}}/api/accounts/2/statement?from=2026-12-01&to=2026-12-31
+
+### 28. Rango sin movimientos -> 200 con lines vacia
+GET {{baseUrl}}/api/accounts/2/statement?from=2026-11-01&to=2026-11-30
+
+### 29. Rango invertido -> 400 Problem Details (invalid-input)
+GET {{baseUrl}}/api/accounts/2/statement?from=2026-12-31&to=2026-12-01

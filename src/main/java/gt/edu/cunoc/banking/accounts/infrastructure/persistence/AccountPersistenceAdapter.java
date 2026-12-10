@@ -38,6 +38,12 @@ class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepo
 
     @Override
     @Transactional(readOnly = true)
+    public boolean existsById(Long id) {
+        return accounts.existsById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<AccountDetails> findAllByCustomerId(Long customerId) {
         return accounts.findAllByCustomer_IdOrderByIdAsc(customerId).stream()
             .map(AccountPersistenceMapper::toDetails)

@@ -318,6 +318,62 @@ paths:
         '404':
           $ref: '#/components/responses/CustomerNotFound'
 
+  /api/accounts/{id}/statement:
+    get:
+      tags: [Cuentas]
+      operationId: accountStatement
+      summary: Estado de cuenta por rango de fechas
+      description: |
+        Movimientos de la cuenta entre `from` y `to` (ambos incluidos, días en la zona horaria del banco,
+        America/Guatemala), ordenados por fecha. Lista vacía si no hay movimientos en el rango.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+          example: 2
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: '2026-12-01'
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: '2026-12-31'
+      responses:
+        '200':
+          description: Estado de cuenta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountStatement'
+        '400':
+          description: Fecha faltante o inválida, o `from` posterior a `to`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://banking.example/problems/invalid-input
+                title: Entrada inválida
+                status: 400
+                detail: La fecha inicial no puede ser posterior a la fecha final
+                instance: /api/accounts/2/statement
+        '404':
+          description: La cuenta no existe.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
   /api/transfers:
     post:
       tags: [Cuentas]
@@ -611,6 +667,38 @@ components:
         occurredAt:
           type: string
           format: date-time
+
+    AccountStatement:
+      type: object
+      required: [accountId, from, to, lines]
+      properties:
+        accountId:
+          type: integer
+          format: int64
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        lines:
+          type: array
+          items:
+            type: object
+            required: [occurredAt, type, amount, transferId]
+            properties:
+              occurredAt:
+                type: string
+                format: date-time
+              type:
+                type: string
+                enum: [DEBIT, CREDIT]
+              amount:
+                type: number
+                format: decimal
+              transferId:
+                type: string
+                format: uuid
 
     Problem:
       type: object
