@@ -134,3 +134,27 @@ GET {{baseUrl}}/api/customers?size=500
 
 ### 22. Orden por un campo no permitido -> 400 Problem Details con errors (sort)
 GET {{baseUrl}}/api/customers?sort=email,asc
+
+### 23. Transferir (cuentas 2 y 3 del perfil demo) -> 201 con saldos y transferId
+POST {{baseUrl}}/api/transfers
+Content-Type: application/json
+
+{"sourceAccountId": 2, "targetAccountId": 3, "amount": 100.00}
+
+### 24. Fondos insuficientes -> 422 Problem Details (business-rule); los saldos no cambian
+POST {{baseUrl}}/api/transfers
+Content-Type: application/json
+
+{"sourceAccountId": 3, "targetAccountId": 1, "amount": 99999.00}
+
+### 25. Misma cuenta y monto con tres decimales -> 400 Problem Details con errors
+POST {{baseUrl}}/api/transfers
+Content-Type: application/json
+
+{"sourceAccountId": 2, "targetAccountId": 2, "amount": 10.001}
+
+### 26. Cuenta inexistente -> 404 Problem Details
+POST {{baseUrl}}/api/transfers
+Content-Type: application/json
+
+{"sourceAccountId": 2, "targetAccountId": 999, "amount": 10.00}

@@ -41,6 +41,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return at(request, problem(HttpStatus.CONFLICT, "conflict", "Conflicto con el estado actual", ex.getMessage()));
     }
 
+    @ExceptionHandler(BusinessRuleException.class)
+    ProblemDetail businessRule(BusinessRuleException ex, HttpServletRequest request) {
+        return at(request, problem(HttpStatus.UNPROCESSABLE_CONTENT, "business-rule",
+            "Regla de negocio incumplida", ex.getMessage()));
+    }
+
     @ExceptionHandler(InvalidInputException.class)
     ProblemDetail invalidInput(InvalidInputException ex, HttpServletRequest request) {
         return at(request, problem(HttpStatus.BAD_REQUEST, "invalid-input", "Entrada inválida", ex.getMessage()));

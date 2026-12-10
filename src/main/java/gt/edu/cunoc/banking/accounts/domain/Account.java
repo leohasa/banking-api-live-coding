@@ -24,4 +24,9 @@ public class Account {
     public Long getCustomerId() { return customerId; }
     public AccountType getType() { return type; }
     public BigDecimal getBalance() { return balance; }
+
+    // Account es inmutable: un saldo nuevo es una copia con el mismo id.
+    public Account withBalance(BigDecimal newBalance) {
+        return new Account(id, customerId, type, newBalance);
+    }
 }

@@ -7,6 +7,7 @@ import gt.edu.cunoc.banking.accounts.domain.Account;
 import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaEntity;
 import gt.edu.cunoc.banking.customers.infrastructure.persistence.CustomerJpaRepository;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,12 @@ class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepo
         CustomerJpaEntity customer = customers.getReferenceById(account.getCustomerId());
         AccountJpaEntity saved = accounts.save(AccountPersistenceMapper.toEntity(account, customer));
         return AccountPersistenceMapper.toDomain(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Account> findById(Long id) {
+        return accounts.findById(id).map(AccountPersistenceMapper::toDomain);
     }
 
     @Override

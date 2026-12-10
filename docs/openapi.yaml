@@ -318,6 +318,62 @@ paths:
         '404':
           $ref: '#/components/responses/CustomerNotFound'
 
+  /api/transfers:
+    post:
+      tags: [Cuentas]
+      operationId: transfer
+      summary: Transferir entre dos cuentas
+      description: |
+        Debita la cuenta de origen, acredita la de destino y registra dos movimientos con el mismo
+        `transferId`, todo en una transacción. Si la regla de fondos falla, no cambia nada.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+            example:
+              sourceAccountId: 1
+              targetAccountId: 2
+              amount: 100.00
+      responses:
+        '201':
+          description: Transferencia realizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferResponse'
+        '400':
+          description: Monto o cuentas faltantes o inválidos, o el origen y el destino son la misma cuenta.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblem'
+        '404':
+          description: Alguna de las cuentas no existe.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://banking.example/problems/not-found
+                title: Recurso no encontrado
+                status: 404
+                detail: Cuenta no encontrada
+                instance: /api/transfers
+        '422':
+          description: La cuenta de origen no tiene fondos suficientes.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              example:
+                type: https://banking.example/problems/business-rule
+                title: Regla de negocio incumplida
+                status: 422
+                detail: Fondos insuficientes en la cuenta de origen
+                instance: /api/transfers
+
 components:
   parameters:
     CustomerId:
@@ -510,6 +566,51 @@ components:
           multipleOf: 0.01
           description: Saldo con dos decimales; 0.00 al abrir la cuenta.
           example: 0.00
+
+    TransferRequest:
+      type: object
+      required: [sourceAccountId, targetAccountId, amount]
+      properties:
+        sourceAccountId:
+          type: integer
+          format: int64
+          minimum: 1
+        targetAccountId:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Distinta de la cuenta de origen.
+        amount:
+          type: number
+          format: decimal
+          exclusiveMinimum: 0
+          multipleOf: 0.01
+
+    TransferResponse:
+      type: object
+      required: [transferId, sourceAccountId, sourceBalance, targetAccountId, targetBalance, amount, occurredAt]
+      properties:
+        transferId:
+          type: string
+          format: uuid
+        sourceAccountId:
+          type: integer
+          format: int64
+        sourceBalance:
+          type: number
+          format: decimal
+        targetAccountId:
+          type: integer
+          format: int64
+        targetBalance:
+          type: number
+          format: decimal
+        amount:
+          type: number
+          format: decimal
+        occurredAt:
+          type: string
+          format: date-time
 
     Problem:
       type: object
