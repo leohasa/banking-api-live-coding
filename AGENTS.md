@@ -1,12 +1,15 @@
 # Banking API — reglas para agentes de código
 
-Proyecto didáctico: API bancaria en Java 25, Spring Boot 4.2, Spring Data JPA y H2 en memoria.
+Proyecto didáctico: API bancaria en Java 25, Spring Boot 4.2, Spring Data JPA y PostgreSQL (Docker Compose).
+El esquema lo crean las migraciones de Flyway (`src/main/resources/db/migration`); las pruebas usan H2 en
+modo PostgreSQL con las mismas migraciones.
 Paquete raíz: `gt.edu.cunoc.banking`. Pruebas: `.\mvnw.cmd test` (PowerShell) o `./mvnw test`.
 
 ## Objetivo de la refactorización
 Combinar Vertical Slice Architecture, puertos y adaptadores (hexagonal), la regla de dependencias de
 Clean Architecture y REPR, con decisiones pragmáticas. Segunda etapa: validación completa de la
-entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato OpenAPI al día.
+entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato OpenAPI al día. Tercera
+etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consultas parametrizadas.
 
 ## Reglas
 1. Un slice por caso de uso: `<modulo>/features/<caso>/web` (Request, Endpoint, Response, WebMapper) y
@@ -41,6 +44,15 @@ entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato
     La respuesta es `{ "content": [...], "page": { size, number, totalElements, totalPages } }`.
     `Pageable` y `Page` de Spring Data se quedan en el adaptador; el UseCase recibe una Query y
     devuelve un modelo de lectura de página.
+14. El esquema cambia solo con una migración nueva `V<n>__<descripcion>.sql`; nunca se edita una migración
+    ya aplicada. `spring.jpa.hibernate.ddl-auto=validate`. El SQL de las migraciones debe funcionar en
+    PostgreSQL y en H2 en modo PostgreSQL.
+15. El límite transaccional es el método `handle` del UseCase que escribe (`@Transactional`); los
+    adaptadores no deciden la transacción de un caso de uso.
+16. Las consultas de lectura con SQL propio usan `JdbcClient` en un adaptador de `infrastructure/persistence`,
+    con parámetros con nombre; nunca se concatenan valores en el SQL.
+17. Las credenciales no se versionan: llegan por variables de entorno o por `.env` (ignorado por Git);
+    `.env.example` documenta las variables con valores ficticios.
 
 ## Forma de trabajo
 - Hacer solo el paso pedido; si algo queda fuera, mencionarlo al final en lugar de hacerlo.
