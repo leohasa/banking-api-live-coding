@@ -12,7 +12,8 @@ entrada, un formato de error estándar (Problem Details, RFC 9457) y el contrato
 etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consultas parametrizadas.
 
 ## Reglas
-1. Un slice por caso de uso: `<modulo>/features/<caso>/web` (Request, Endpoint, Response, WebMapper) y
+1. Un slice por caso de uso: `<modulo>/features/<caso>/web` (un solo archivo, `<Caso>Endpoint`, con el
+   Request, el Response y el WebMapper declarados como tipos internos privados) y
    `<modulo>/features/<caso>/application` (Command o Query, UseCase, Result).
 2. Lo compartido de un módulo vive en `<modulo>/domain`, `<modulo>/application` (puertos de salida en
    `port/out`; contrato para otros módulos en `api`; eventos en `event`; excepciones en `exception`; modelos de lectura en `readmodel`) y

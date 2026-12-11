@@ -1,5 +1,7 @@
 package gt.edu.cunoc.banking.customers.features.get.web;
 
+import gt.edu.cunoc.banking.customers.application.readmodel.CustomerDetails;
+import gt.edu.cunoc.banking.customers.features.get.application.GetCustomerQuery;
 import gt.edu.cunoc.banking.customers.features.get.application.GetCustomerUseCase;
 import jakarta.validation.constraints.Positive;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,5 +19,21 @@ public class GetCustomerEndpoint {
     @GetMapping("/api/customers/{id}")
     public GetCustomerResponse get(@PathVariable("id") @Positive(message = "El identificador debe ser positivo") Long id) {
         return GetCustomerWebMapper.toResponse(useCase.handle(GetCustomerWebMapper.toQuery(id)));
+    }
+
+    private record GetCustomerResponse(Long id, String name, String email, String photoReference) {
+    }
+
+    private static final class GetCustomerWebMapper {
+        private GetCustomerWebMapper() { }
+
+        static GetCustomerQuery toQuery(Long id) {
+            return new GetCustomerQuery(id);
+        }
+
+        static GetCustomerResponse toResponse(CustomerDetails details) {
+            return new GetCustomerResponse(details.id(), details.name(),
+                details.email(), details.photoReference());
+        }
     }
 }

@@ -1,5 +1,7 @@
 package gt.edu.cunoc.banking.customers.features.uploadphoto.web;
 
+import gt.edu.cunoc.banking.customers.features.uploadphoto.application.UploadCustomerPhotoCommand;
+import gt.edu.cunoc.banking.customers.features.uploadphoto.application.UploadCustomerPhotoResult;
 import gt.edu.cunoc.banking.customers.features.uploadphoto.application.UploadCustomerPhotoUseCase;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,5 +23,22 @@ public class UploadCustomerPhotoEndpoint {
                                               @RequestParam("file") MultipartFile file) {
         return UploadCustomerPhotoWebMapper.toResponse(
             useCase.handle(UploadCustomerPhotoWebMapper.toCommand(id, file)));
+    }
+
+    private record UploadCustomerPhotoResponse(Long id, String name, String email, String photoReference) {
+    }
+
+    // El MultipartFile termina aquí: al Command solo pasan el tipo y el tamaño.
+    private static final class UploadCustomerPhotoWebMapper {
+        private UploadCustomerPhotoWebMapper() { }
+
+        static UploadCustomerPhotoCommand toCommand(Long customerId, MultipartFile file) {
+            return new UploadCustomerPhotoCommand(customerId, file.getContentType(), file.getSize());
+        }
+
+        static UploadCustomerPhotoResponse toResponse(UploadCustomerPhotoResult result) {
+            return new UploadCustomerPhotoResponse(result.id(), result.name(),
+                result.email(), result.photoReference());
+        }
     }
 }
