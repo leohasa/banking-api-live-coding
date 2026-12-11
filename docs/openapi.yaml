@@ -1,11 +1,11 @@
 openapi: 3.2.0
 info:
   title: Banking API
-  version: 0.3.0
+  version: 0.4.0
   summary: API del sistema de banca en línea (curso Software Avanzado).
   description: |
     API REST didáctica construida con Java 25 y Spring Boot 4 (slices REPR, puertos y adaptadores, JPA y H2 en memoria).
-    Permite registrar y consultar clientes, abrir y listar cuentas y asociar una fotografía al cliente.
+    Permite registrar, editar y consultar clientes, abrir y listar cuentas y asociar una fotografía al cliente.
 
     - Prototipo sin autenticación; escucha solo en `127.0.0.1`.
     - Los datos se pierden al reiniciar (H2 en memoria con `create-drop`).
@@ -166,6 +166,39 @@ paths:
           $ref: '#/components/responses/InvalidId'
         '404':
           $ref: '#/components/responses/CustomerNotFound'
+    put:
+      tags: [Clientes]
+      operationId: editCustomer
+      summary: Editar nombre y correo de un cliente
+      description: |
+        Reemplaza el nombre y el correo. El correo se normaliza igual que al registrar y debe seguir siendo único;
+        conservar el correo propio no es un conflicto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditCustomerRequest'
+            example:
+              name: Ana Barrios
+              email: ana.barrios@example.com
+      responses:
+        '200':
+          description: Cliente editado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EditCustomerResponse'
+              example:
+                id: 1
+                name: Ana Barrios
+                email: ana.barrios@example.com
+        '400':
+          $ref: '#/components/responses/InvalidCustomer'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+        '409':
+          $ref: '#/components/responses/CustomerConflict'
 
   /api/customers/{id}/photo:
     parameters:
@@ -543,6 +576,34 @@ components:
           format: email
           maxLength: 254
           description: Correo del cliente; se guarda en minúsculas.
+
+    EditCustomerRequest:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+          pattern: '\S'
+          description: Nombre nuevo; no puede estar vacío ni contener solo espacios.
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: Correo nuevo; se guarda en minúsculas.
+
+    EditCustomerResponse:
+      type: object
+      required: [id, name, email]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        email:
+          type: string
+          format: email
 
     CustomerResponse:
       type: object

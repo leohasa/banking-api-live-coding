@@ -167,3 +167,12 @@ GET {{baseUrl}}/api/accounts/2/statement?from=2026-11-01&to=2026-11-30
 
 ### 29. Rango invertido -> 400 Problem Details (invalid-input)
 GET {{baseUrl}}/api/accounts/2/statement?from=2026-12-31&to=2026-12-01
+
+### 30. Editar cliente (despues de la peticion 3) -> 200, correo normalizado
+PUT {{baseUrl}}/api/customers/1
+Content-Type: application/json
+
+{
+  "name": "Ana Barrios",
+  "email": "ANA.BARRIOS@EXAMPLE.COM"
+}

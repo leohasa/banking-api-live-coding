@@ -3,8 +3,8 @@ package gt.edu.cunoc.banking.customers.features.create.application;
 import gt.edu.cunoc.banking.customers.application.event.CustomerRegistered;
 import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerRepository;
+import gt.edu.cunoc.banking.customers.application.utils.CustomerUtils;
 import gt.edu.cunoc.banking.customers.domain.Customer;
-import java.util.Locale;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +22,8 @@ public class CreateCustomerUseCase {
 
     @Transactional
     public CreateCustomerResult handle(CreateCustomerCommand command) {
-        String name = command.name().trim();
-        String email = command.email().trim().toLowerCase(Locale.ROOT);
+        String name = CustomerUtils.normalizeName(command.name());
+        String email = CustomerUtils.normalizeEmail(command.email());
         if (customers.existsByEmail(email)) {
             throw new DuplicateCustomerEmailException(email);
         }
