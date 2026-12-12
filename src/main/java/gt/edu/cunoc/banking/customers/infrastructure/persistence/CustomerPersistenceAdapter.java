@@ -3,6 +3,7 @@ package gt.edu.cunoc.banking.customers.infrastructure.persistence;
 import gt.edu.cunoc.banking.customers.application.readmodel.CustomerDetails;
 import gt.edu.cunoc.banking.customers.application.readmodel.CustomerPage;
 import gt.edu.cunoc.banking.customers.application.readmodel.CustomerSearch;
+import gt.edu.cunoc.banking.customers.application.api.CustomerSummary;
 import gt.edu.cunoc.banking.customers.application.api.ICustomerLookup;
 import gt.edu.cunoc.banking.customers.application.exception.DuplicateCustomerEmailException;
 import gt.edu.cunoc.banking.customers.application.port.out.ICustomerQueryRepository;
@@ -53,6 +54,11 @@ class CustomerPersistenceAdapter implements ICustomerRepository, ICustomerQueryR
     @Override
     public boolean existsById(Long id) {
         return jpa.existsById(id);
+    }
+
+    @Override
+    public Optional<CustomerSummary> findSummaryById(Long id) {
+        return jpa.findById(id).map(e -> new CustomerSummary(e.getId(), e.getName(), e.getEmail()));
     }
 
     @Override

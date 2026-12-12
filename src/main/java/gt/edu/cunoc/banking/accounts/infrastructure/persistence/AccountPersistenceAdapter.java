@@ -1,5 +1,7 @@
 package gt.edu.cunoc.banking.accounts.infrastructure.persistence;
 
+import gt.edu.cunoc.banking.accounts.application.api.AccountSummary;
+import gt.edu.cunoc.banking.accounts.application.api.IAccountLookup;
 import gt.edu.cunoc.banking.accounts.application.readmodel.AccountDetails;
 import gt.edu.cunoc.banking.accounts.application.port.out.IAccountQueryRepository;
 import gt.edu.cunoc.banking.accounts.application.port.out.IAccountRepository;
@@ -13,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 // Adaptador de salida: implementa los puertos de cuentas con Spring Data JPA.
 @Component
-class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepository {
+class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepository, IAccountLookup {
     private final AccountJpaRepository accounts;
     private final CustomerJpaRepository customers;
 
@@ -47,6 +49,14 @@ class AccountPersistenceAdapter implements IAccountRepository, IAccountQueryRepo
     public List<AccountDetails> findAllByCustomerId(Long customerId) {
         return accounts.findAllByCustomer_IdOrderByIdAsc(customerId).stream()
             .map(AccountPersistenceMapper::toDetails)
+            .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccountSummary> findSummariesByCustomerId(Long customerId) {
+        return accounts.findAllByCustomer_IdOrderByIdAsc(customerId).stream()
+            .map(e -> new AccountSummary(e.getId(), e.getType().name(), e.getBalance()))
             .toList();
     }
 }

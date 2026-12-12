@@ -28,6 +28,9 @@ etapa: PostgreSQL, migraciones versionadas, casos de uso transaccionales y consu
 7. Un slice no llama a otro slice. Entre módulos, `accounts` solo puede usar `ICustomerLookup` de `customers`.
    El contrato que un módulo publica para otros módulos vive en `<modulo>/application/api`; `port/out`
    es solo para lo que el módulo necesita de afuera (base de datos, correo, almacenamiento).
+   Una consulta que une datos de varios módulos es una composición en `composition/<consulta>`
+   (Query, Composition, Result y Endpoint): solo usa los paquetes `application/api` de los módulos y
+   ningún módulo depende de ella. No es un módulo; si crecen, pueden volverse un módulo de reportería.
 8. Los Endpoints solo traducen HTTP (ruta, código de estado, cabeceras). La validación de forma se
    declara en el Request con Jakarta Bean Validation, un mensaje por restricción, y se activa con
    `@Valid`; las reglas de negocio viven en el UseCase o en el dominio.

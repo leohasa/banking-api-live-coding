@@ -176,3 +176,9 @@ Content-Type: application/json
   "name": "Ana Barrios",
   "email": "ANA.BARRIOS@EXAMPLE.COM"
 }
+
+### 31. Perfil con cuentas (composicion de clientes y cuentas) -> 200
+GET {{baseUrl}}/api/customers/1/profile-with-accounts
+
+### 32. Perfil con cuentas de un cliente inexistente -> 404 Problem Details
+GET {{baseUrl}}/api/customers/999/profile-with-accounts

@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Banking API
-  version: 0.4.0
+  version: 0.5.0
   summary: API del sistema de banca en línea (curso Software Avanzado).
   description: |
     API REST didáctica construida con Java 25 y Spring Boot 4 (slices REPR, puertos y adaptadores, JPA y H2 en memoria).
@@ -29,6 +29,9 @@ tags:
   - name: Cuentas
     summary: Cuentas
     description: Apertura y consulta de cuentas de un cliente.
+  - name: Composiciones
+    summary: Composiciones
+    description: Consultas que unen lo que publican varios módulos; no pertenecen a ninguno.
 
 paths:
   /api/status:
@@ -286,6 +289,26 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/AccountResponse'
+        '400':
+          $ref: '#/components/responses/InvalidId'
+        '404':
+          $ref: '#/components/responses/CustomerNotFound'
+
+  /api/customers/{id}/profile-with-accounts:
+    parameters:
+      - $ref: '#/components/parameters/CustomerId'
+    get:
+      tags: [Composiciones]
+      operationId: getProfileWithAccounts
+      summary: Consultar el perfil del cliente con sus cuentas
+      description: Une los datos públicos del cliente (módulo de clientes) con sus cuentas ordenadas por `id` ascendente (módulo de cuentas). Responde 404 si el cliente no existe.
+      responses:
+        '200':
+          description: Perfil del cliente con sus cuentas (vacía si no tiene cuentas).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileWithAccountsResponse'
         '400':
           $ref: '#/components/responses/InvalidId'
         '404':
@@ -664,6 +687,37 @@ components:
           minimum: 1
         type:
           $ref: '#/components/schemas/AccountType'
+
+    ProfileWithAccountsResponse:
+      type: object
+      required: [customer, accounts]
+      properties:
+        customer:
+          type: object
+          required: [id, name, email]
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+            email:
+              type: string
+              format: email
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [id, type, balance]
+            properties:
+              id:
+                type: integer
+                format: int64
+              type:
+                $ref: '#/components/schemas/AccountType'
+              balance:
+                type: number
+                format: decimal
 
     AccountResponse:
       type: object
